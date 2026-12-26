@@ -3,6 +3,8 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { View, type TextStyle } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
+import { useCompactSettings } from "@/components/settings/compact";
+import { settingsStyles } from "@/styles/settings";
 import { isWeb } from "@/constants/platform";
 import { CODE_SURFACE_DATASET } from "@/styles/code-surface";
 import { syntaxTokenStyleFor } from "@/styles/syntax-token-styles";
@@ -79,17 +81,22 @@ function markerStyle(type: PreviewRowType) {
 // inline styles for live-while-typing feedback on the code font.
 export function AppearancePreview({ overrides }: AppearancePreviewProps) {
   const { t } = useTranslation();
+  const phone = useCompactSettings();
   const contentOverride = useMemo(() => buildContentOverride(overrides), [overrides]);
   const codeOverride = useMemo(() => buildCodeOverride(overrides), [overrides]);
-  const contentStyle = useMemo(() => [styles.contentSample, contentOverride], [contentOverride]);
+  const row = phone ? styles.phoneRow : styles.row;
+  const contentStyle = useMemo(
+    () => [styles.contentSample, row, contentOverride],
+    [contentOverride, row],
+  );
   const codeStyle = useMemo(() => [styles.codeLine, codeOverride], [codeOverride]);
-  const addRowStyle = useMemo(() => [styles.row, styles.addRow], []);
-  const removeRowStyle = useMemo(() => [styles.row, styles.removeRow], []);
+  const addRowStyle = useMemo(() => [row, styles.addRow], [row]);
+  const removeRowStyle = useMemo(() => [row, styles.removeRow], [row]);
 
   function rowStyle(type: PreviewRowType) {
     if (type === "add") return addRowStyle;
     if (type === "remove") return removeRowStyle;
-    return styles.row;
+    return row;
   }
 
   return (
@@ -97,14 +104,14 @@ export function AppearancePreview({ overrides }: AppearancePreviewProps) {
       accessibilityRole="image"
       accessibilityLabel={t("settings.appearance.syntax.previewAccessibility")}
       dataSet={CODE_SURFACE_DATASET}
-      style={styles.card}
+      style={phone ? [settingsStyles.phoneCard, styles.phonePadding] : styles.card}
     >
       <Text style={contentStyle}>{t("settings.appearance.syntax.previewContent")}</Text>
-      {PREVIEW_ROWS.map((row) => (
-        <View key={row.key} style={rowStyle(row.type)}>
+      {PREVIEW_ROWS.map((line) => (
+        <View key={line.key} style={rowStyle(line.type)}>
           <Text style={codeStyle}>
-            <Text style={markerStyle(row.type)}>{row.marker}</Text>
-            {row.tokens.map((token) => (
+            <Text style={markerStyle(line.type)}>{line.marker}</Text>
+            {line.tokens.map((token) => (
               <Text
                 key={token.key}
                 style={token.style ? syntaxTokenStyleFor(token.style) : undefined}
@@ -120,6 +127,8 @@ export function AppearancePreview({ overrides }: AppearancePreviewProps) {
 }
 
 const styles = StyleSheet.create((theme) => ({
+  phoneRow: { paddingHorizontal: theme.spacing[4] },
+  phonePadding: { paddingVertical: theme.spacing[4] },
   card: {
     backgroundColor: theme.colors.surface1,
     borderRadius: theme.borderRadius.lg,
@@ -148,7 +157,6 @@ const styles = StyleSheet.create((theme) => ({
     color: theme.colors.foreground,
     fontSize: theme.fontSize.content,
     lineHeight: Math.round(theme.fontSize.content * 1.4),
-    paddingHorizontal: theme.spacing[3],
     paddingBottom: theme.spacing[2],
   },
   markerContext: {

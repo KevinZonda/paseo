@@ -3,7 +3,45 @@ import { createRoot } from "react-dom/client";
 import { it, expect, vi } from "vitest";
 import { page } from "vitest/browser";
 import { CoreRegistriesProvider } from "@/core-actions/testing";
-import { SettingsSelect } from "./index";
+import { CompactSettingsTitle } from "./compact";
+import { SettingsCard, SettingsRow, SettingsSection, SettingsSelect } from "./index";
+
+it("aligns compact section headings and rows without repeating the page title", ({
+  onTestFinished,
+}) => {
+  const container = document.body.appendChild(document.createElement("div"));
+  container.style.width = "328px";
+  const root = createRoot(container);
+  onTestFinished(() => {
+    act(() => root.unmount());
+    container.remove();
+  });
+  act(() =>
+    root.render(
+      <CompactSettingsTitle.Provider value="General">
+        <SettingsSection title="General">
+          <SettingsCard>
+            <SettingsRow label="Language" testID="simple" />
+            <SettingsRow label="Privacy" hint="Shown on this device" testID="hinted" />
+          </SettingsCard>
+        </SettingsSection>
+        <SettingsSection title="More" testID="more">
+          <SettingsCard>
+            <SettingsRow label="Version" testID="version" />
+          </SettingsCard>
+        </SettingsSection>
+      </CompactSettingsTitle.Provider>,
+    ),
+  );
+  expect(container.textContent).not.toContain("General");
+  expect(container.textContent).toContain("More");
+  const box = (id: string) =>
+    container.querySelector('[data-testid="' + id + '"]')!.getBoundingClientRect();
+  expect(box("simple").height).toBe(56);
+  expect(box("hinted").height).toBeGreaterThanOrEqual(72);
+  const heading = container.querySelector('[data-testid="more"]')!.firstElementChild!;
+  expect(heading.getBoundingClientRect().left - box("version").left).toBe(16);
+});
 
 function canClick(element: Element): boolean {
   const { left, top, width, height } = element.getBoundingClientRect();

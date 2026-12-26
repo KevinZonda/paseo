@@ -5,6 +5,8 @@ import { View, type AccessibilityState, type ViewProps } from "react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { AppearanceText as Text } from "@/appearance/text";
 import { DraggableListHandle } from "@/components/draggable-list";
+import { DisclosureArrow } from "@/components/ui/control-motion";
+import { useCompactSettings } from "./compact";
 import { ControlSizeProvider } from "@/components/ui/control-size";
 import { ExternalLinkLabel } from "@/components/ui/external-link";
 import { extraMutedIconColorMapping, mutedIconColorMapping } from "@/components/ui/icon-color";
@@ -22,6 +24,33 @@ const ThemedChevron = withUnistyles(ChevronRight);
 const ThemedGripVertical = withUnistyles(GripVertical);
 const ThemedLoadingSpinner = withUnistyles(LoadingSpinner);
 const hoveredIconColorMapping = (theme: Theme) => ({ color: theme.colors.foreground });
+
+function RowChevron({
+  expanded,
+  hovered,
+  accessibilityState,
+}: {
+  expanded: boolean;
+  hovered: boolean;
+  accessibilityState?: AccessibilityState;
+}) {
+  const animate = useCompactSettings() && accessibilityState?.expanded !== undefined;
+  const chevronStyle = useMemo(
+    () => [styles.chevron, !animate && expanded && styles.chevronExpanded],
+    [animate, expanded],
+  );
+  const chevron = (
+    <ThemedChevron
+      size={ICON_SIZE.sm}
+      uniProps={hovered ? hoveredIconColorMapping : mutedIconColorMapping}
+    />
+  );
+  return (
+    <View style={chevronStyle} {...HIDDEN_FROM_ASSISTIVE_TECH}>
+      {animate ? <DisclosureArrow expanded={expanded}>{chevron}</DisclosureArrow> : chevron}
+    </View>
+  );
+}
 
 /**
  * What the hint reports beyond its words: work under way (a leading spinner), a fault (a leading
@@ -116,7 +145,7 @@ export function SettingsRowHeader({
   webAccessibilityProps,
   testID,
 }: SettingsRowHeaderProps) {
-  const layout = useSettingsRowLayout();
+  const layout = useSettingsRowLayout(Boolean(hint || hintStatus));
   // A dragged row stays as it was under the pointer; the hover fill also covers the rows it passes.
   const pointer = useRowPointer(handle?.dragging);
   const hovered = pointer.engaged && !disabled;
@@ -126,10 +155,6 @@ export function SettingsRowHeader({
     [hovered, layout, selected],
   );
   const selection = useRowSelection(selected, accessibilityState);
-  const chevronStyle = useMemo(
-    () => [styles.chevron, expanded && styles.chevronExpanded],
-    [expanded],
-  );
   // A hint can be a sentence, and a one-line label has to be cut somewhere, so those rows give the
   // room to the label column and cap the summary. A label alone otherwise keeps its one-line width
   // and the summary truncates in what is left.
@@ -187,12 +212,11 @@ export function SettingsRowHeader({
             beforeChevron={showsChevron}
           />
           {showsChevron ? (
-            <View style={chevronStyle} {...HIDDEN_FROM_ASSISTIVE_TECH}>
-              <ThemedChevron
-                size={ICON_SIZE.sm}
-                uniProps={hovered ? hoveredIconColorMapping : mutedIconColorMapping}
-              />
-            </View>
+            <RowChevron
+              expanded={expanded}
+              hovered={hovered}
+              accessibilityState={accessibilityState}
+            />
           ) : null}
         </>
       }

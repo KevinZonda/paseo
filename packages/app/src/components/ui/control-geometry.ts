@@ -57,7 +57,7 @@ const CONTROL_SIZES = {
 
 /** Pointer-sized header controls run tighter than `sm` so they fit the 36pt header. */
 const POINTER_HEADER_CONTROL_HEIGHT = 26;
-const SEGMENTED_INSET = 2;
+export const SEGMENTED_INSET = 2;
 
 /**
  * What a title row puts between a name and what follows it. Every title row takes it from here,

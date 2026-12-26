@@ -11,6 +11,7 @@ import {
 } from "@getpaseo/highlight/themes";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { DropdownTrigger } from "@/components/ui/dropdown-trigger";
+import { useCompactSettings } from "@/components/settings/compact";
 import { SettingsCard, SettingsRow, SettingsSection } from "@/components/settings";
 import { supportsFrost } from "@/components/ui/frost-context";
 import { ThemePicker } from "@/appearance/theme-picker";
@@ -163,6 +164,7 @@ function ContentWidthRow({
   onChange: (value: ContentWidthPreset) => void;
 }) {
   const { t } = useTranslation();
+  const phone = useCompactSettings();
   const options = useMemo(
     () => [
       { value: "default" as const, label: t("settings.appearance.layout.contentWidthDefault") },
@@ -174,6 +176,7 @@ function ContentWidthRow({
 
   return (
     <SettingsRow
+      controlLayout={phone ? "stacked" : "intrinsic"}
       label={t("settings.appearance.layout.contentWidth")}
       hint={
         typeof value === "number"
@@ -183,6 +186,8 @@ function ContentWidthRow({
     >
       <SegmentedControl<ContentWidthPreset>
         testID="content-width-options"
+        fill={phone}
+        sliding={phone}
         value={typeof value === "number" ? null : value}
         onValueChange={onChange}
         options={options}
@@ -258,6 +263,7 @@ function SyntaxRow({ value, onChange }: SyntaxRowProps) {
 // ---------------------------------------------------------------------------
 
 export function AppearanceSection() {
+  const phone = useCompactSettings();
   const { t } = useTranslation();
   const { settings, updateSettings } = useAppSettings();
   const setGlass = useCallback(
@@ -399,7 +405,7 @@ export function AppearanceSection() {
   return (
     <View>
       <SettingsSection title={t("settings.appearance.theme.title")}>
-        <View style={[settingsStyles.card, styles.themeCard]}>
+        <View style={[phone ? settingsStyles.phoneCard : settingsStyles.card, styles.themeCard]}>
           <ThemePicker />
         </View>
       </SettingsSection>
@@ -456,9 +462,13 @@ export function AppearanceSection() {
       <SettingsSection title={t("settings.appearance.layout.title")}>
         <SettingsCard>
           {supportsFrost ? (
-            <SettingsRow label={t("settings.appearance.layout.glass")} controlLayout="fill">
+            <SettingsRow
+              label={t("settings.appearance.layout.glass")}
+              controlLayout={phone ? "stacked" : "fill"}
+            >
               <SegmentedControl<AppSettings["androidGlass"]>
                 testID="android-glass"
+                sliding={phone}
                 fill
                 value={settings.androidGlass}
                 onValueChange={setGlass}
@@ -477,7 +487,7 @@ export function AppearanceSection() {
         <SettingsCard>
           <SyntaxRow value={settings.syntaxTheme} onChange={handleSyntaxThemeChange} />
         </SettingsCard>
-        <View style={styles.preview}>
+        <View style={phone ? undefined : styles.preview}>
           <AppearancePreview overrides={previewOverrides} />
         </View>
       </SettingsSection>

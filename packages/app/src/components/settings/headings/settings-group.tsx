@@ -1,6 +1,8 @@
 import { useMemo, type ReactNode } from "react";
 import { Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
+import { settingsStyles } from "@/styles/settings";
+import { useCompactSettings } from "../compact";
 import { HeadingControl } from "./heading-control";
 import { SettingsInfoTip } from "./settings-info-tip";
 
@@ -27,12 +29,16 @@ export function SettingsGroup({
   style,
   children,
 }: SettingsGroupProps) {
-  const groupStyle = useMemo(() => [styles.group, style], [style]);
+  const phone = useCompactSettings();
+  const groupStyle = useMemo(
+    () => [phone ? settingsStyles.section : styles.group, style],
+    [phone, style],
+  );
   return (
     <View style={groupStyle} testID={testID}>
-      <View style={styles.header}>
+      <View style={[styles.header, phone && settingsStyles.phoneHeading]}>
         <View style={styles.titleRow}>
-          <Text style={styles.title}>{title}</Text>
+          <Text style={[styles.title, phone && styles.phoneTitle]}>{title}</Text>
           {info ? (
             <HeadingControl>
               <SettingsInfoTip
@@ -66,6 +72,7 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
     gap: theme.spacing[2],
   },
+  phoneTitle: { fontSize: theme.fontSize.lg, fontWeight: theme.fontWeight.medium },
   title: {
     color: theme.colors.foreground,
     fontSize: theme.fontSize.base,

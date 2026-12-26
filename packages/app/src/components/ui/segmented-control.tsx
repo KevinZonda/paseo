@@ -1,17 +1,20 @@
-import { useCallback, useMemo, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useMemo, type ReactNode } from "react";
 import {
   Pressable,
+  I18nManager,
   Text,
   View,
   type LayoutChangeEvent,
   type PressableStateCallbackType,
 } from "react-native";
 import type { StyleProp, TextStyle, ViewStyle } from "react-native";
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import {
   createControlGeometry,
   controlIconSize,
   segmentHeightForLayout,
+  SEGMENTED_INSET,
   TOUCH_TARGET,
   type ControlSize,
 } from "@/components/ui/control-geometry";
@@ -48,6 +51,8 @@ interface SegmentedControlProps<T extends string> {
    * ones stays whole on a narrow phone.
    */
   fill?: SegmentedControlFill;
+  /** Slide a single thumb between equal-width segments on a track. */
+  sliding?: boolean;
   /**
    * Each segment takes presses across a full touch-target line centred on it, for a strip that
    * stands alone on a touch screen. The segments still draw at their size.
@@ -81,11 +86,16 @@ export function SegmentedControl<T extends string>({
   variant = "track",
   hideLabels = false,
   fill = false,
+  sliding = false,
   touchLine = false,
   onOptionLayout,
   style,
   testID,
 }: SegmentedControlProps<T>) {
+  const selectedIndex =
+    sliding && fill === true && variant === "track"
+      ? options.findIndex((option) => option.value === value)
+      : -1;
   const containedSize = useContainedControlSize();
   const isCompact = useIsCompactFormFactor();
   const size = sizeProp ?? containedSize ?? "md";
@@ -125,6 +135,7 @@ export function SegmentedControl<T extends string>({
 
   return (
     <View style={containerStyle} testID={testID}>
+      {selectedIndex >= 0 ? <SlidingThumb index={selectedIndex} count={options.length} /> : null}
       {options.map((option) => {
         const isSelected = option.value === value;
 
@@ -133,6 +144,7 @@ export function SegmentedControl<T extends string>({
             key={option.value}
             option={option}
             isSelected={isSelected}
+            sliding={selectedIndex >= 0}
             variant={variant}
             iconSize={iconSize}
             hideLabels={hideLabels}
@@ -150,9 +162,39 @@ export function SegmentedControl<T extends string>({
   );
 }
 
+function SlidingThumb({ index, count }: { index: number; count: number }) {
+  const track = useSharedValue(0);
+  const slot = useSharedValue(index);
+  const direction = I18nManager.isRTL ? -1 : 1;
+  useLayoutEffect(() => {
+    slot.set(withTiming(index, { duration: 185 }));
+  }, [index, slot]);
+  const measure = useCallback(
+    (event: LayoutChangeEvent) => {
+      track.set(event.nativeEvent.layout.width);
+    },
+    [track],
+  );
+  const position = useAnimatedStyle(() => {
+    const pitch = (track.get() + SEGMENTED_INSET) / count;
+    return {
+      width: Math.max(0, pitch - SEGMENTED_INSET),
+      transform: [{ translateX: direction * pitch * slot.get() }],
+    };
+  }, [count, direction, slot, track]);
+  return (
+    <View pointerEvents="none" style={styles.thumbTrack} onLayout={measure}>
+      <Animated.View style={position}>
+        <View style={[styles.thumb, styles.segmentSelected]} />
+      </Animated.View>
+    </View>
+  );
+}
+
 function SegmentItem<T extends string>({
   option,
   isSelected,
+  sliding,
   variant,
   iconSize,
   hideLabels,
@@ -166,6 +208,7 @@ function SegmentItem<T extends string>({
 }: {
   option: SegmentedControlOption<T>;
   isSelected: boolean;
+  sliding: boolean;
   variant: SegmentedControlVariant;
   iconSize: number;
   hideLabels: boolean;
@@ -199,12 +242,12 @@ function SegmentItem<T extends string>({
       segmentSizeStyle,
       fill === true && styles.segmentFill,
       fill === "content" && styles.segmentFillContent,
-      isSelected && selectedStyle,
+      isSelected && !sliding && selectedStyle,
       Boolean(hovered) && !isSelected && styles.segmentHover,
       pressed && !isSelected && styles.segmentPressed,
       option.disabled && styles.segmentDisabled,
     ],
-    [fill, isSelected, option.disabled, segmentSizeStyle, selectedStyle],
+    [fill, isSelected, option.disabled, segmentSizeStyle, selectedStyle, sliding],
   );
   const accessibilityState = useMemo(
     () => ({ selected: isSelected, disabled: option.disabled }),
@@ -305,6 +348,16 @@ const styles = StyleSheet.create((theme) => {
       minWidth: 0,
       // The least room beside a label; growing the segments adds the rest.
       paddingHorizontal: theme.spacing[2],
+    },
+    thumbTrack: {
+      position: "absolute",
+      inset: SEGMENTED_INSET,
+      flexDirection: "row",
+    },
+    thumb: {
+      flex: 1,
+      borderRadius: theme.borderRadius.full,
+      borderWidth: theme.borderWidth[1],
     },
     segmentSelected: {
       backgroundColor: theme.colors.surfaceSegmentThumb,

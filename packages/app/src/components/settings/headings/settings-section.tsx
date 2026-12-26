@@ -1,8 +1,9 @@
 import { AppearanceText as Text } from "@/appearance/text";
-import { useMemo, type ReactNode } from "react";
+import { useContext, useMemo, type ReactNode } from "react";
 import { View, type StyleProp, type ViewStyle } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { ExternalLink, type ExternalLinkProps } from "@/components/ui/external-link";
+import { CompactSettingsTitle } from "../compact";
 import { useIsNestedCard } from "../nested-cards";
 import { HeadingControl } from "./heading-control";
 import { SettingsInfoTip } from "./settings-info-tip";
@@ -51,6 +52,9 @@ export function SettingsSection({
   children,
 }: SettingsSectionProps) {
   const nested = useIsNestedCard();
+  const pageTitle = useContext(CompactSettingsTitle);
+  const phone = pageTitle !== null && !nested;
+  const redundant = phone && pageTitle === title && !leading && !info && !link && !trailing;
   const sectionStyle = useMemo(
     () => [
       nested ? styles.nested : settingsStyles.section,
@@ -61,27 +65,37 @@ export function SettingsSection({
   );
   return (
     <View style={sectionStyle} testID={testID}>
-      <View style={[styles.header, nested && styles.nestedHeader]}>
-        <View style={styles.titleRow}>
-          {leading}
-          <Text style={settingsStyles.sectionHeaderTitle}>{title}</Text>
-          {info ? (
-            <HeadingControl>
-              <SettingsInfoTip
-                title={title}
-                info={info}
-                testID={testID ? `${testID}-info` : undefined}
-              />
-            </HeadingControl>
-          ) : null}
-        </View>
-        {link ? (
-          <View style={styles.link}>
-            <ExternalLink {...link} />
+      {redundant ? null : (
+        <View
+          style={[
+            styles.header,
+            phone && settingsStyles.phoneHeading,
+            nested && styles.nestedHeader,
+          ]}
+        >
+          <View style={styles.titleRow}>
+            {leading}
+            <Text style={phone ? settingsStyles.phoneTitle : settingsStyles.sectionHeaderTitle}>
+              {title}
+            </Text>
+            {info ? (
+              <HeadingControl>
+                <SettingsInfoTip
+                  title={title}
+                  info={info}
+                  testID={testID ? `${testID}-info` : undefined}
+                />
+              </HeadingControl>
+            ) : null}
           </View>
-        ) : null}
-        <HeadingControl>{trailing}</HeadingControl>
-      </View>
+          {link ? (
+            <View style={styles.link}>
+              <ExternalLink {...link} />
+            </View>
+          ) : null}
+          <HeadingControl>{trailing}</HeadingControl>
+        </View>
+      )}
       <View style={styles.content}>{children}</View>
     </View>
   );

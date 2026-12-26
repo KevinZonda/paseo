@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { isWeb } from "@/constants/platform";
+import { DisclosureContent } from "@/components/ui/control-motion";
 import { SettingsRowChildren } from "./row-children";
 import { SettingsRowHeader, type SettingsRowHintStatus } from "./row-header";
 
@@ -73,7 +74,9 @@ export function SettingsCollapsibleRow({
         webAccessibilityProps={webExpandedProps}
         testID={testID ? `${testID}-toggle` : undefined}
       />
-      {expanded ? <SettingsRowChildren>{children}</SettingsRowChildren> : null}
+      <DisclosureContent expanded={expanded}>
+        {expanded ? <SettingsRowChildren>{children}</SettingsRowChildren> : null}
+      </DisclosureContent>
     </View>
   );
 }

@@ -107,6 +107,7 @@ export function SettingsListAndItem({
             <ListColumnContext.Provider value={item !== null}>
               <SelectedRowContext.Provider value={revealRow}>
                 <PageLayout
+                  settings
                   title={title}
                   description={description}
                   descriptionTestID={descriptionTestID}
@@ -129,6 +130,7 @@ export function SettingsListAndItem({
         <View key={item.key} style={styles.fill}>
           <BesideListContext.Provider value={isSplit}>
             <PageLayout
+              settings
               title={isCompact ? title : undefined}
               onBack={headerBack}
               testID={isCompact ? undefined : "settings-detail-scroll-body"}

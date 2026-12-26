@@ -19,6 +19,7 @@ import type {
   SettingsActionProps,
 } from "@getpaseo/plugin/client/ui";
 import type { EditingTextInputHandle } from "@/components/ui/text-input";
+import { useCompactSettings } from "./compact";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { FormTextInput } from "@/components/ui/form-field";
@@ -92,16 +93,19 @@ interface AppSettingsRowProps extends Omit<SettingsRowProps, "label" | "hint">, 
 
 export function SettingsCard({ children, testID }: { children: ReactNode; testID?: string }) {
   const nested = useIsNestedCard();
+  const phone = useCompactSettings() && !nested;
+  const cardStyle = phone ? settingsStyles.phoneCard : settingsStyles.card;
   const rows = Children.toArray(children).map((child, index) => (
     <View
       key={isValidElement(child) ? child.key : index}
-      style={index ? settingsStyles.rowBorder : undefined}
+      style={index && !phone ? settingsStyles.rowBorder : undefined}
     >
+      {phone && index > 0 ? <View style={settingsStyles.phoneDivider} /> : null}
       {child}
     </View>
   ));
   return (
-    <View style={nested ? styles.nestedCard : settingsStyles.card} testID={testID}>
+    <View style={nested ? styles.nestedCard : cardStyle} testID={testID}>
       {nested ? <SeparateSettingsCards>{rows}</SeparateSettingsCards> : rows}
     </View>
   );
@@ -120,9 +124,9 @@ export function SettingsRow({
   children,
   testID,
 }: AppSettingsRowProps) {
-  const layout = useSettingsRowLayout();
   const hasLinks = links !== undefined && links.length > 0;
   const hasSubtext = Boolean(hint || hintStatus || hasLinks || error);
+  const layout = useSettingsRowLayout(hasSubtext || controlLayout === "stacked");
   // A plugin may put a row beside its cards.
   const looseInCard = useIsNestedCard();
   const rowStyle = useMemo(
@@ -183,10 +187,17 @@ function RowHint({
   status: SettingsRowHintStatus | undefined;
   hintStyle: SettingsRowLayout["hint"];
 }) {
+  const phone = useCompactSettings();
   if (status && (typeof hint === "string" || hint === undefined)) {
     return <RowHintLine hint={hint} status={status} hintStyle={hintStyle} />;
   }
-  return typeof hint === "string" ? <Text style={hintStyle}>{hint}</Text> : hint;
+  return typeof hint === "string" ? (
+    <Text style={hintStyle} textBreakStrategy={phone ? "balanced" : undefined}>
+      {hint}
+    </Text>
+  ) : (
+    hint
+  );
 }
 
 /** Actions on what a switch row turns on, in a kebab menu before the switch. */

@@ -8,6 +8,7 @@ import {
   TOUCH_TARGET,
   type ControlSize,
 } from "@/components/ui/control-geometry";
+import { useCompactSettings } from "./compact";
 import { menuRowContentInset } from "@/components/ui/menu";
 
 // The container decides how its rows lay out; a row never knows on its own where it is.
@@ -78,13 +79,36 @@ function layoutFor(placement: RowPlacement): SettingsRowLayout {
 }
 
 /** How a row lays out where it is rendered: in a card, nested under a collapsible row, or in a menu. */
-export function useSettingsRowLayout(): SettingsRowLayout {
+export function useSettingsRowLayout(hinted = false): SettingsRowLayout {
   const placement = useContext(RowPlacementContext);
-  return useMemo(() => layoutFor(placement), [placement]);
+  const phone = useCompactSettings() && placement === "card";
+  return useMemo(() => {
+    if (!phone) return layoutFor(placement);
+    return {
+      row: [styles.baseRow, styles.phoneRow, hinted && styles.phoneHinted],
+      title: [styles.rowTitle, styles.phoneTitle],
+      hint: [styles.rowHint, styles.phoneHint],
+      controlSize: "md" as const,
+    };
+  }, [placement, phone, hinted]);
 }
 
 const styles = StyleSheet.create((theme) => ({
   baseRow: createCardRowGeometry(theme),
+  phoneRow: {
+    minHeight: 56,
+    paddingVertical: theme.spacing[1.5],
+  },
+  phoneHinted: {
+    minHeight: 72,
+    paddingVertical: theme.spacing[3],
+  },
+  phoneTitle: {
+    fontSize: theme.fontSize.lg,
+  },
+  phoneHint: {
+    lineHeight: Math.round(theme.fontSize.sm * 1.45),
+  },
   rowTitle: {
     color: theme.colors.foreground,
     fontSize: theme.fontSize.base,

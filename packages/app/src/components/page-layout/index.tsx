@@ -1,6 +1,6 @@
 import { AppearanceText as Text } from "@/appearance/text";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
-import { useMemo, type ReactNode, type Ref } from "react";
+import { useCallback, useMemo, useRef, type ReactNode, type Ref } from "react";
 import {
   Platform,
   ScrollView,
@@ -11,6 +11,9 @@ import {
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
+import { FloatingHeaderLayout } from "@/components/floating-header";
+import { useHeaderScroll } from "@/components/floating-header/island-progress";
+import { CompactSettingsTitle } from "@/components/settings/compact";
 import { BackHeader } from "@/components/headers/back-header";
 import { MenuHeader } from "@/components/headers/menu-header";
 import { PressHighlight } from "@/components/ui/press-highlight";
@@ -28,6 +31,7 @@ const PageScrollView = (
 ) as ReturnType<typeof withContentDrag<ScrollViewProps & { bottomOffset?: number }, ScrollView>>;
 
 interface PageLayoutProps {
+  settings?: boolean;
   title?: string;
   /** Short page description shown below the title on desktop and above the body on compact. */
   description?: string;
@@ -55,6 +59,7 @@ interface PageLayoutProps {
  * region and window controls; on compact the title moves into a back header.
  */
 export function PageLayout({
+  settings = false,
   title,
   description,
   onBack,
@@ -95,6 +100,22 @@ export function PageLayout({
     );
   }
 
+  if (settings && isCompact && Platform.OS === "android") {
+    return (
+      <CompactSettingsTitle.Provider value={title ?? ""}>
+        <CompactSettingsPage
+          title={title}
+          onBack={onBack}
+          actions={actions}
+          scroll={scroll}
+          testID={testID}
+        >
+          {pageHeader}
+          {children}
+        </CompactSettingsPage>
+      </CompactSettingsTitle.Provider>
+    );
+  }
   return (
     <View style={styles.container}>
       {isCompact ? (
@@ -127,6 +148,62 @@ export interface PageTitleParent {
   accessibilityLabel: string;
   onPress: () => void;
   testID?: string;
+}
+
+function CompactSettingsPage({ title, onBack, actions, ...body }: PageLayoutProps) {
+  const header = useMemo(
+    () => <BackHeader title={title} onBack={onBack} rightContent={actions} />,
+    [title, onBack, actions],
+  );
+  return (
+    <View style={styles.container}>
+      {/* Keep the viewport fixed when glass is toggled at the end of the appearance page. */}
+      <FloatingHeaderLayout header={header} floating>
+        {(inset) => <SettingsScrollBody {...body} inset={inset} />}
+      </FloatingHeaderLayout>
+    </View>
+  );
+}
+
+function SettingsScrollBody({
+  inset,
+  scroll,
+  testID,
+  children,
+}: Pick<PageLayoutProps, "scroll" | "testID" | "children"> & { inset: number }) {
+  const safe = useSafeAreaInsets();
+  const offset = useRef({ offsetY: 0 });
+  const publish = useHeaderScroll(true, offset);
+  const onScroll = useCallback<NonNullable<ScrollViewProps["onScroll"]>>(
+    (event) => {
+      offset.current.offsetY = event.nativeEvent.contentOffset.y;
+      publish();
+      scroll?.onScroll?.(event);
+    },
+    [publish, scroll],
+  );
+  const content = useMemo(
+    () => ({
+      paddingTop: inset + SPACING[4],
+      paddingHorizontal: SPACING[4],
+      paddingBottom: safe.bottom + SPACING[4],
+    }),
+    [inset, safe.bottom],
+  );
+  return (
+    <PageScrollView
+      {...scroll}
+      onScroll={onScroll}
+      scrollEventThrottle={16}
+      bottomOffset={SPACING[4]}
+      style={styles.scroll}
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={content}
+      testID={testID}
+    >
+      {children}
+    </PageScrollView>
+  );
 }
 
 interface PageTitleProps {

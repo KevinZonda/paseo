@@ -1,3 +1,4 @@
+import { StyleSheet as RNStyleSheet } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { BORDER_WIDTH } from "@/styles/theme";
 
@@ -25,6 +26,26 @@ export const settingsStyles = StyleSheet.create((theme) => ({
     borderWidth: SETTINGS_CARD_BORDER_WIDTH,
     borderColor: theme.colors.border,
     overflow: "hidden",
+  },
+  phoneCard: {
+    backgroundColor: theme.colors.surface1,
+    borderRadius: 20,
+    overflow: "hidden",
+  },
+  phoneTitle: {
+    fontSize: theme.fontSize.base,
+    fontWeight: theme.fontWeight.medium,
+    color: theme.colors.foregroundMuted,
+  },
+  phoneHeading: {
+    marginLeft: theme.spacing[4],
+    marginRight: theme.spacing[4],
+    marginBottom: theme.spacing[2],
+  },
+  phoneDivider: {
+    marginHorizontal: theme.spacing[4],
+    height: RNStyleSheet.hairlineWidth,
+    backgroundColor: theme.colors.border,
   },
   rowBorder: {
     borderTopWidth: 1,

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentType, ReactNode } from "react";
 import {
   Alert,
+  Platform,
   Pressable,
   ScrollView,
   View,
@@ -17,6 +18,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
+import ChevronRight from "lucide-react-native/icons/chevron-right";
+import { useCompactSettings } from "@/components/settings/compact";
 import ArrowLeft from "lucide-react-native/icons/arrow-left";
 import Settings from "lucide-react-native/icons/settings";
 import Palette from "lucide-react-native/icons/palette";
@@ -237,29 +240,48 @@ function isSectionAvailable(
   return (!item.desktopOnly || isDesktopApp) && (!item.webOnly || isWeb);
 }
 
+const PHONE_HOST_GROUPS = ["agents", "workspace", "system"] as const;
+
 interface HostSectionItem {
+  group: (typeof PHONE_HOST_GROUPS)[number];
   id: HostSectionSlug;
   labelKey: string;
   icon: ComponentType<{ size: number; color: string }>;
 }
 
 const HOST_SECTION_ITEMS: HostSectionItem[] = [
-  { id: "providers", labelKey: "settings.hostSections.providers", icon: Boxes },
-  { id: "agent-profiles", labelKey: "settings.hostSections.agentProfiles", icon: Layers },
-  { id: "tools", labelKey: "settings.hostSections.tools", icon: Sparkles },
-  { id: "projects", labelKey: "settings.projects", icon: FolderOpen },
-  { id: "workspaces", labelKey: "settings.hostSections.workspaces", icon: FolderGit2 },
-  { id: "voice", labelKey: "settings.hostSections.voice", icon: Mic },
+  { group: "agents", id: "providers", labelKey: "settings.hostSections.providers", icon: Boxes },
   {
+    group: "agents",
+    id: "agent-profiles",
+    labelKey: "settings.hostSections.agentProfiles",
+    icon: Layers,
+  },
+  { group: "agents", id: "tools", labelKey: "settings.hostSections.tools", icon: Sparkles },
+  { group: "workspace", id: "projects", labelKey: "settings.projects", icon: FolderOpen },
+  {
+    group: "workspace",
+    id: "workspaces",
+    labelKey: "settings.hostSections.workspaces",
+    icon: FolderGit2,
+  },
+  { group: "workspace", id: "voice", labelKey: "settings.hostSections.voice", icon: Mic },
+  {
+    group: "agents",
     id: "usage",
     labelKey: "settings.hostSections.usage",
     icon: builtinSidebarNavIcon("usage"),
   },
-  { id: "terminals", labelKey: "settings.hostSections.terminals", icon: SquareTerminal },
-  { id: "plugins", labelKey: "settings.hostSections.plugins", icon: Blocks },
-  { id: "devices", labelKey: "devices.title", icon: Smartphone },
-  { id: "mcp-server", labelKey: "mcpServer.title", icon: Cable },
-  { id: "daemon", labelKey: "settings.hostSections.daemon", icon: Server },
+  {
+    group: "workspace",
+    id: "terminals",
+    labelKey: "settings.hostSections.terminals",
+    icon: SquareTerminal,
+  },
+  { group: "system", id: "plugins", labelKey: "settings.hostSections.plugins", icon: Blocks },
+  { group: "system", id: "devices", labelKey: "devices.title", icon: Smartphone },
+  { group: "system", id: "mcp-server", labelKey: "mcpServer.title", icon: Cable },
+  { group: "system", id: "daemon", labelKey: "settings.hostSections.daemon", icon: Server },
 ];
 
 /** The host section a view is in. An open item's page is in its list's section. */
@@ -304,7 +326,9 @@ function renderHostSettingsContent(view: Extract<SettingsView, { kind: "host" }>
 function makeSidebarItemStyle({
   isCompact,
   isSelected,
+  ripple = false,
 }: {
+  ripple?: boolean;
   isCompact: boolean;
   isSelected: boolean;
 }) {
@@ -313,7 +337,7 @@ function makeSidebarItemStyle({
     isCompact ? sidebarStyles.itemCompact : sidebarStyles.itemWide,
     Boolean(hovered) && sidebarStyles.itemHovered,
     isSelected && sidebarStyles.itemSelected,
-    pressed && sidebarStyles.itemPressed,
+    pressed && !ripple && sidebarStyles.itemPressed,
   ];
 }
 
@@ -939,45 +963,53 @@ function useSortedHosts(
   return useMemo(() => orderHostsLocalFirst(hosts, localServerId), [hosts, localServerId]);
 }
 
-interface SidebarSectionButtonProps {
-  itemId: SettingsSectionSlug;
+interface SidebarSectionButtonProps<T extends string> {
+  host?: boolean;
+  itemId: T;
   label: string;
   icon: ComponentType<{ size: number; color: string }>;
   isSelected: boolean;
-  onSelect: (section: SettingsSectionSlug) => void;
+  onSelect: (section: T) => void;
 }
 
-function SidebarSectionButton({
+function SidebarSectionButton<T extends string>({
+  host = false,
   itemId,
   label,
   icon: IconComponent,
   isSelected,
   onSelect,
-}: SidebarSectionButtonProps) {
+}: SidebarSectionButtonProps<T>) {
   const { theme, rt } = useUnistyles();
   const isCompact = useIsCompactFormFactor();
+  const phone = useCompactSettings();
+  const ripple = useMemo(
+    () => (phone ? { color: theme.colors.interactionHighlight } : undefined),
+    [phone, theme.colors.interactionHighlight],
+  );
   const handlePress = useCallback(() => {
     onSelect(itemId);
   }, [onSelect, itemId]);
   const accessibilityState = useMemo(() => ({ selected: isSelected }), [isSelected]);
   const itemStyle = useMemo(
-    () => makeSidebarItemStyle({ isCompact, isSelected }),
-    [isCompact, isSelected],
+    () => makeSidebarItemStyle({ isCompact, isSelected, ripple: phone }),
+    [isCompact, isSelected, phone],
   );
   const labelStyle = useMemo(
     () => [
       sidebarStyles.label,
       isCompact ? sidebarStyles.labelCompact : sidebarStyles.labelWide,
-      isSelected && { color: theme.colors.foreground },
+      (phone || isSelected) && { color: theme.colors.foreground },
     ],
-    [isCompact, isSelected, theme.colors.foreground],
+    [phone, isCompact, isSelected, theme.colors.foreground],
   );
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={accessibilityState}
       onPress={handlePress}
-      testID={`settings-section-${itemId}`}
+      testID={host ? `settings-host-section-${itemId}` : `settings-section-${itemId}`}
+      android_ripple={ripple}
       style={itemStyle}
     >
       <IconComponent
@@ -987,58 +1019,9 @@ function SidebarSectionButton({
       <Text style={labelStyle} numberOfLines={1}>
         {label}
       </Text>
-    </Pressable>
-  );
-}
-
-interface SidebarHostSectionButtonProps {
-  itemId: HostSectionSlug;
-  label: string;
-  icon: ComponentType<{ size: number; color: string }>;
-  isSelected: boolean;
-  onSelect: (section: HostSectionSlug) => void;
-}
-
-function SidebarHostSectionButton({
-  itemId,
-  label,
-  icon: IconComponent,
-  isSelected,
-  onSelect,
-}: SidebarHostSectionButtonProps) {
-  const { theme, rt } = useUnistyles();
-  const isCompact = useIsCompactFormFactor();
-  const handlePress = useCallback(() => {
-    onSelect(itemId);
-  }, [onSelect, itemId]);
-  const accessibilityState = useMemo(() => ({ selected: isSelected }), [isSelected]);
-  const itemStyle = useMemo(
-    () => makeSidebarItemStyle({ isCompact, isSelected }),
-    [isCompact, isSelected],
-  );
-  const labelStyle = useMemo(
-    () => [
-      sidebarStyles.label,
-      isCompact ? sidebarStyles.labelCompact : sidebarStyles.labelWide,
-      isSelected && { color: theme.colors.foreground },
-    ],
-    [isCompact, isSelected, theme.colors.foreground],
-  );
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={accessibilityState}
-      onPress={handlePress}
-      testID={`settings-host-section-${itemId}`}
-      style={itemStyle}
-    >
-      <IconComponent
-        size={densityIconSize(rt, "md")}
-        color={isSelected ? theme.colors.foreground : theme.colors.foregroundMuted}
-      />
-      <Text style={labelStyle} numberOfLines={1}>
-        {label}
-      </Text>
+      {phone ? (
+        <ChevronRight color={theme.colors.foregroundExtraMuted} size={theme.iconSize.md} />
+      ) : null}
     </Pressable>
   );
 }
@@ -1153,8 +1136,29 @@ function HostPicker({
 }
 
 /** A labelled group of sidebar rows. On compact layouts the rows sit together in one island. */
-function SidebarGroup({ label, children }: { label?: string; children: ReactNode }) {
+function SidebarGroup({
+  label,
+  children,
+  actions = false,
+}: {
+  label?: string;
+  children: ReactNode;
+  actions?: boolean;
+}) {
   const isCompact = useIsCompactFormFactor();
+  const phone = useCompactSettings();
+  if (phone) {
+    return (
+      <View style={settingsStyles.section}>
+        {label ? (
+          <Text style={[settingsStyles.phoneTitle, settingsStyles.phoneHeading]}>{label}</Text>
+        ) : null}
+        <View style={sidebarStyles.phoneCards}>
+          {actions ? <SettingsCard>{children}</SettingsCard> : children}
+        </View>
+      </View>
+    );
+  }
   return (
     <View
       style={[
@@ -1215,6 +1219,7 @@ function SettingsSidebar({
   const isDesktopApp = isElectronRuntime();
   const hardwareKeyboardPresent = useHardwareKeyboardPresent();
   const supportsMcpServer = useHostFeature(activeHostServerId, "mcpServer");
+  const phone = useCompactSettings();
   const hostItems = HOST_SECTION_ITEMS.filter(
     (item) => item.id !== "mcp-server" || supportsMcpServer,
   );
@@ -1233,10 +1238,10 @@ function SettingsSidebar({
     [isCompact],
   );
   const { scroll: sidebarScroll } = useSettingsScrollPosition("sidebar", isDesktop);
-  const outerContainerStyle = useMemo(
-    () => [isDesktop ? sidebarStyles.desktopContainer : sidebarStyles.mobileContainer],
-    [isDesktop],
-  );
+  const outerContainerStyle = useMemo(() => {
+    if (isDesktop) return sidebarStyles.desktopContainer;
+    return phone ? undefined : sidebarStyles.mobileContainer;
+  }, [isDesktop, phone]);
   const innerContainerStyle = useMemo(
     () => [{ flex: 1 }, isDesktop ? { paddingTop: insets.top } : null],
     [insets.top, isDesktop],
@@ -1249,43 +1254,81 @@ function SettingsSidebar({
   }
   const selectedHostSection = hostSectionOf(view);
 
+  function renderDeviceItem(item: SidebarSectionItem) {
+    return (
+      <SidebarSectionButton
+        key={item.id}
+        itemId={item.id}
+        label={t(item.labelKey)}
+        icon={item.icon}
+        isSelected={selectedSectionId === item.id}
+        onSelect={onSelectSection}
+      />
+    );
+  }
+  function renderHostItem(item: HostSectionItem) {
+    return (
+      <SidebarSectionButton
+        host
+        key={item.id}
+        itemId={item.id}
+        label={t(item.labelKey)}
+        icon={item.icon}
+        isSelected={selectedHostSection === item.id}
+        onSelect={onSelectHostSection}
+      />
+    );
+  }
+  const picker = hasHosts ? (
+    <HostPicker
+      activeServerId={activeHostServerId}
+      sortedHosts={sortedHosts}
+      onSelectHost={onSelectHost}
+      onAddHost={onAddHost}
+      enableBuiltInDaemonOption={enableBuiltInDaemonOption}
+      layout={layout}
+    />
+  ) : null;
   const sidebarBody = (
     <>
       <SidebarGroup label={t("settings.groups.app")}>
-        {items.map((item) => (
-          <SidebarSectionButton
-            key={item.id}
-            itemId={item.id}
-            label={t(item.labelKey)}
-            icon={item.icon}
-            isSelected={selectedSectionId === item.id}
-            onSelect={onSelectSection}
-          />
-        ))}
+        {phone ? (
+          <>
+            <SettingsCard>
+              {items
+                .filter((item) => item.id === "general" || item.id === "hosts")
+                .map(renderDeviceItem)}
+            </SettingsCard>
+            <SettingsCard>
+              {items
+                .filter((item) => item.id !== "general" && item.id !== "hosts")
+                .map(renderDeviceItem)}
+            </SettingsCard>
+          </>
+        ) : (
+          items.map(renderDeviceItem)
+        )}
       </SidebarGroup>
       {hasHosts ? (
         <SidebarGroup label={t("settings.groups.host")}>
-          <HostPicker
-            activeServerId={activeHostServerId}
-            sortedHosts={sortedHosts}
-            onSelectHost={onSelectHost}
-            onAddHost={onAddHost}
-            enableBuiltInDaemonOption={enableBuiltInDaemonOption}
-            layout={layout}
-          />
-          {hostItems.map((item) => (
-            <SidebarHostSectionButton
-              key={item.id}
-              itemId={item.id}
-              label={t(item.labelKey)}
-              icon={item.icon}
-              isSelected={selectedHostSection === item.id}
-              onSelect={onSelectHostSection}
-            />
-          ))}
+          {phone ? (
+            <>
+              <SettingsCard>{picker}</SettingsCard>
+              {PHONE_HOST_GROUPS.map((group) => (
+                <SettingsCard key={group}>
+                  {hostItems.filter((item) => item.group === group).map(renderHostItem)}
+                </SettingsCard>
+              ))}
+            </>
+          ) : (
+            <>
+              {picker}
+              {hostItems.map(renderHostItem)}
+            </>
+          )}
         </SidebarGroup>
       ) : (
-        <SidebarGroup>
+        <SidebarGroup actions>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t("settings.addHost")}
@@ -1484,6 +1527,7 @@ function SettingsDetailPane({
 
   const page = listAndItem ?? (
     <PageLayout
+      settings
       // A client host page draws its own title on desktop, naming the list it came from.
       title={pageTitle}
       onBack={isCompactLayout ? onBack : undefined}
@@ -1914,6 +1958,27 @@ function SettingsScreenContent({ view, onContentLayout }: SettingsScreenProps) {
 
   // Mobile root: full-screen sidebar-as-list.
   if (isCompactLayout && view.kind === "root") {
+    const sidebar = (
+      <SettingsSidebar
+        view={view}
+        onSelectSection={handleSelectSection}
+        onSelectHostSection={handleSelectHostSection}
+        onSelectHost={handleSelectHost}
+        onAddHost={handleAddHost}
+        onBackToWorkspace={handleBackToWorkspace}
+        activeHostServerId={activeHostServerId}
+        layout="mobile"
+      />
+    );
+    if (Platform.OS === "android") {
+      return (
+        <View style={styles.container} onLayout={onContentLayout}>
+          <PageLayout settings title={t("settings.title")} onBack={handleBackToWorkspace}>
+            {sidebar}
+          </PageLayout>
+        </View>
+      );
+    }
     return (
       <View style={[styles.container, COMPACT_ROOT_TOUCH_STYLE]} onLayout={onContentLayout}>
         <BackHeader title={t("settings.title")} onBack={handleBackToWorkspace} />
@@ -1921,16 +1986,7 @@ function SettingsScreenContent({ view, onContentLayout }: SettingsScreenProps) {
           style={[styles.scrollView, COMPACT_ROOT_TOUCH_STYLE]}
           contentContainerStyle={insetBottomStyle}
         >
-          <SettingsSidebar
-            view={view}
-            onSelectSection={handleSelectSection}
-            onSelectHostSection={handleSelectHostSection}
-            onSelectHost={handleSelectHost}
-            onAddHost={handleAddHost}
-            onBackToWorkspace={handleBackToWorkspace}
-            activeHostServerId={activeHostServerId}
-            layout="mobile"
-          />
+          {sidebar}
         </ScrollView>
       </View>
     );
@@ -2076,6 +2132,7 @@ const sidebarStyles = StyleSheet.create((theme) => ({
   sidebarDragArea: {
     position: "relative",
   },
+  phoneCards: { gap: theme.spacing[3] },
   mobileContainer: {
     paddingVertical: theme.spacing[2],
     paddingHorizontal: theme.spacing[2],
@@ -2123,7 +2180,7 @@ const sidebarStyles = StyleSheet.create((theme) => ({
   },
   itemCompact: {
     gap: theme.spacing[3],
-    minHeight: 52,
+    minHeight: Platform.OS === "android" ? 56 : 52,
     paddingHorizontal: theme.spacing[4],
     borderRadius: 0,
     backgroundColor: theme.colors.surface1,
@@ -2163,7 +2220,7 @@ const sidebarStyles = StyleSheet.create((theme) => ({
   },
   pickerTriggerCompact: {
     gap: theme.spacing[3],
-    minHeight: 52,
+    minHeight: Platform.OS === "android" ? 56 : 52,
     paddingHorizontal: theme.spacing[4],
     borderRadius: 0,
     backgroundColor: theme.colors.surface1,
