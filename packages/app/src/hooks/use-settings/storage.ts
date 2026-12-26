@@ -98,6 +98,7 @@ type ContentWidth = ContentWidthPreset | number;
 
 export interface AppSettings {
   theme: ThemePreference;
+  androidGlass: "off" | "soft" | "strong";
   /** Which contributed theme `theme: "plugin"` selects. */
   pluginThemeId: string | null;
   /** The last applied contributed theme, painted until its host's plugins load. */
@@ -166,6 +167,7 @@ export interface Settings extends AppSettings {
 
 export const DEFAULT_CLIENT_SETTINGS: AppSettings = {
   theme: DEFAULT_THEME_PREFERENCE,
+  androidGlass: "soft",
   pluginThemeId: null,
   pluginThemeSnapshot: null,
   language: "system",
@@ -250,6 +252,7 @@ const DEFAULT_STORED_APP_SETTINGS = {
 const StoredAppSettingsSchema = z
   .looseObject({
     theme: ThemePreferenceSchema.catch(EXISTING_INSTALL_THEME),
+    androidGlass: z.enum(["off", "soft", "strong"]).catch("soft"),
     pluginThemeId: z.string().nullable().catch(null),
     pluginThemeSnapshot: pluginThemeSnapshotSchema.nullable().catch(null),
     language: z

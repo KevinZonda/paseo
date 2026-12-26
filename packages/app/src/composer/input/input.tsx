@@ -19,6 +19,7 @@ import {
   useState,
   useRef,
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useImperativeHandle,
@@ -89,6 +90,7 @@ import { supportsTouchHaptics } from "@/constants/touch-timing";
 import { useIsCompactFormFactor } from "@/constants/layout";
 import { useComposerKeyboardScope } from "@/composer/keyboard-scope";
 import { RenderProfile } from "@/utils/render-profiler";
+import { ComposerFrostTarget } from "@/components/ui/frost-context";
 import { ComposerInputPresentation } from "./presentation";
 import { resolveComposerInputMode, type ComposerInputMode } from "@/composer/input-mode";
 import { convertLinkedPasteToMarkdown } from "@/composer/pasted-text";
@@ -2076,6 +2078,7 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
     }, [handleStopRealtimeVoice]);
 
     const showFocusBorder = isInputFocused && !readOnly && !disabled;
+    const frostTarget = useContext(ComposerFrostTarget);
     const inputWrapperCombinedStyle = useMemo(
       () => [
         styles.inputWrapper,
@@ -2083,11 +2086,13 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
         readOnly && styles.inputWrapperReadOnly,
         showFocusBorder && styles.inputWrapperFocused,
         inputWrapperStyle,
+        frostTarget && styles.frosted,
         hasEmptyResult && { display: "none" as const },
         { opacity: surfacePresentation.input.opacity },
       ],
       [
         inputWrapperStyle,
+        frostTarget,
         isCompact,
         isFullscreen,
         readOnly,
@@ -2445,6 +2450,7 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
           textInputRef={textInputRef}
         />
         <ComposerInputPresentation
+          frostTarget={frostTarget}
           fullscreen={isFullscreen}
           controlSizing={controlSizing}
           surface={textSurface}
@@ -2479,6 +2485,7 @@ const styles = StyleSheet.create((theme: Theme) => ({
     flex: 1,
     position: "relative",
   },
+  frosted: { backgroundColor: "transparent" },
   inputWrapper: {
     ...(Platform.OS === "ios" ? { overflow: "hidden" as const } : {}),
     flexShrink: 1,

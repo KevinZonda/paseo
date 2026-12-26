@@ -1,4 +1,5 @@
 import {
+  useContext,
   useCallback,
   useMemo,
   useState,
@@ -38,6 +39,7 @@ import { getStatusDotColor } from "@/utils/status-dot-color";
 import { STATUS_INDICATOR_FILLED_DOT_SIZE } from "@/utils/status-indicator-geometry";
 import type { SidebarStateBucket } from "@/utils/sidebar-agent-state";
 import { pillStyles } from "@/components/ui/pill";
+import { ComposerOverlap } from "@/components/ui/frost-context";
 import { COMPOSER_PILL_CLEARANCE } from "./pill-styles";
 
 /**
@@ -61,11 +63,12 @@ export function ComposerTrackBar({
   trackViewportRef?: RefObject<View | null>;
 }): ReactElement {
   const isCompact = useIsCompactFormFactor();
+  const overlap = useContext(ComposerOverlap);
   const scrollGesture = usePanelAwareHorizontalScrollGesture();
   const scrollBoundary = useHorizontalScrollBoundary();
   return (
     <View
-      style={[styles.bar, isCompact ? styles.barCompact : styles.barWide]}
+      style={[styles.bar, isCompact ? styles.barCompact : styles.barWide, { bottom: overlap }]}
       dataSet={CHAT_COLUMN_RAIL_DATASET}
       pointerEvents="box-none"
     >
@@ -437,7 +440,6 @@ const styles = StyleSheet.create((theme) => {
       position: "absolute",
       left: 0,
       right: 0,
-      bottom: 0,
       alignItems: "center",
       paddingHorizontal: theme.spacing[4],
     },

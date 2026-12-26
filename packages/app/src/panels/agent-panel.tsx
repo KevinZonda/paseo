@@ -38,6 +38,7 @@ import {
 } from "@/agent-stream/view";
 import { CHAT_COLUMN_RAIL_DATASET, ChatColumnRailSurface } from "@/chat-rail";
 import { ArchivedAgentCallout } from "@/components/archived-agent-callout";
+import { ComposerOverlap } from "@/components/ui/frost-context";
 import { ComposerDock } from "@/composer/dock";
 import { WorkspaceFileDropZone } from "@/attachments/workspace-file-dnd";
 import { FileDropZone } from "@/components/file-drop/file-drop-zone";
@@ -1487,6 +1488,7 @@ const ChatAgentReadyContent = memo(function ChatAgentReadyContent({
 
   const dock = (
     <ChatSurface
+      hasComposer={hasAgentComposer}
       serverId={serverId}
       disabled={isArchivingCurrentAgent}
       fullscreen={isComposerFullscreen}
@@ -1783,6 +1785,7 @@ function wrapAgentCommandProvider({
 }
 
 function ChatSurface({
+  hasComposer,
   serverId,
   children,
   disabled,
@@ -1790,6 +1793,7 @@ function ChatSurface({
 }: {
   serverId: string;
   children: [ReactNode, ReactNode, ReactNode];
+  hasComposer: boolean;
   disabled: boolean;
   fullscreen: boolean;
 }) {
@@ -1800,7 +1804,9 @@ function ChatSurface({
       <ChatColumnRailSurface serverId={serverId}>
         <FileDropZone style={styles.container} disabled={disabled}>
           <WorkspaceFileDropZone style={styles.container} disabled={disabled}>
-            <ComposerDock fullscreen={fullscreen}>{children}</ComposerDock>
+            <ComposerDock frosted={hasComposer} fullscreen={fullscreen}>
+              {children}
+            </ComposerDock>
           </WorkspaceFileDropZone>
         </FileDropZone>
       </ChatColumnRailSurface>
@@ -1891,12 +1897,11 @@ const AgentStreamSection = memo(function AgentStreamSection({
   const isCompactFormFactor = useIsCompactFormFactor();
   // The track bar's space is reserved whenever the bar is mounted, pills or not: pills come and go
   // every turn, and the transcript must not jump with them.
-  const bottomOverlayTailClearance = reservesTrack
-    ? resolveComposerTrackTailClearance(isCompactFormFactor)
-    : 0;
-  const bottomOverlayControlClearance = reservesTrack
-    ? resolveComposerTrackControlClearance(isCompactFormFactor)
-    : 0;
+  const overlap = React.useContext(ComposerOverlap);
+  const bottomOverlayTailClearance =
+    overlap + (reservesTrack ? resolveComposerTrackTailClearance(isCompactFormFactor) : 0);
+  const bottomOverlayControlClearance =
+    overlap + (reservesTrack ? resolveComposerTrackControlClearance(isCompactFormFactor) : 16);
   const streamItemsRaw = useAgentStreamTail(serverId, agentId);
   const pendingMessageSubmissions = useSessionStore(
     useShallow((state) =>

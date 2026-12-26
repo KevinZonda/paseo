@@ -12,6 +12,7 @@ import {
   defaultUiBaseFontSize,
   defaultContentFontSize,
   loadAppSettingsFromStorage,
+  normalizeAppSettings,
   loadSettingsFromStorage,
   parseClampedFontSize,
   parseTerminalScrollbackLines,
@@ -26,6 +27,14 @@ import {
   SIDEBAR_ROW_ITEMS,
 } from "@/components/sidebar/display-preferences/row-items";
 import { DEFAULT_CONTENT_MAX_WIDTH, THEME_OPTIONS } from "@/styles/theme";
+
+it("keeps the Android glass preference and defaults legacy or unknown values to soft", () => {
+  expect(normalizeAppSettings({}).androidGlass).toBe("soft");
+  expect(normalizeAppSettings({ androidGlass: "unknown" }).androidGlass).toBe("soft");
+  for (const androidGlass of ["off", "soft", "strong"]) {
+    expect(normalizeAppSettings({ androidGlass }).androidGlass).toBe(androidGlass);
+  }
+});
 
 const LEGACY_SETTINGS_KEY = "@paseo:settings";
 

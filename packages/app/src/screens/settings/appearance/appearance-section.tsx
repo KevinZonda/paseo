@@ -12,6 +12,7 @@ import {
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { DropdownTrigger } from "@/components/ui/dropdown-trigger";
 import { SettingsCard, SettingsRow, SettingsSection } from "@/components/settings";
+import { supportsFrost } from "@/components/ui/frost-context";
 import { ThemePicker } from "@/appearance/theme-picker";
 import { FormTextInput } from "@/components/ui/form-field";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -259,6 +260,12 @@ function SyntaxRow({ value, onChange }: SyntaxRowProps) {
 export function AppearanceSection() {
   const { t } = useTranslation();
   const { settings, updateSettings } = useAppSettings();
+  const setGlass = useCallback(
+    (androidGlass: AppSettings["androidGlass"]) => {
+      void updateSettings({ androidGlass });
+    },
+    [updateSettings],
+  );
   const showInterfaceFontFamilyRow = !isNative;
   const uiFontPlaceholder = resolveDefaultStackPlaceholder(t, DEFAULT_UI_FONT_STACK);
   const monoFontPlaceholder = resolveDefaultStackPlaceholder(t, DEFAULT_MONO_FONT_STACK);
@@ -448,6 +455,21 @@ export function AppearanceSection() {
       </SettingsSection>
       <SettingsSection title={t("settings.appearance.layout.title")}>
         <SettingsCard>
+          {supportsFrost ? (
+            <SettingsRow label={t("settings.appearance.layout.glass")} controlLayout="fill">
+              <SegmentedControl<AppSettings["androidGlass"]>
+                testID="android-glass"
+                fill
+                value={settings.androidGlass}
+                onValueChange={setGlass}
+                options={[
+                  { value: "off", label: t("settings.appearance.layout.glassOff") },
+                  { value: "soft", label: t("settings.appearance.layout.glassSoft") },
+                  { value: "strong", label: t("settings.appearance.layout.glassStrong") },
+                ]}
+              />
+            </SettingsRow>
+          ) : null}
           <ContentWidthRow value={settings.contentWidth} onChange={handleContentWidthChange} />
         </SettingsCard>
       </SettingsSection>

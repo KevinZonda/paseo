@@ -1,4 +1,6 @@
-import { forwardRef } from "react";
+import { FrostLayer } from "./frost";
+import { FloatingFrostTarget } from "./frost-context";
+import { forwardRef, useContext } from "react";
 import { StyleSheet as RNStyleSheet, View } from "react-native";
 import Animated, { type AnimatedStyle } from "react-native-reanimated";
 import { StyleSheet } from "react-native-unistyles";
@@ -23,6 +25,11 @@ export function PillHighlightOverlay({
   );
 }
 
+function useFloatingGlass(floating: boolean, elevated: boolean, pressed: boolean) {
+  const target = useContext(FloatingFrostTarget);
+  return floating && !elevated && !pressed ? target : null;
+}
+
 /** Solid pill surface backed by `floatingChrome(theme)`, used off iOS and on iOS < 26. */
 export const SolidPillSurface = forwardRef<View, PillSurfaceProps>(function SolidPillSurface(
   {
@@ -41,6 +48,7 @@ export const SolidPillSurface = forwardRef<View, PillSurfaceProps>(function Soli
   ref,
 ) {
   const showPressed = pressed && !disabled;
+  const glass = useFloatingGlass(floating, elevated, showPressed);
   return (
     <View
       ref={ref}
@@ -48,6 +56,7 @@ export const SolidPillSurface = forwardRef<View, PillSurfaceProps>(function Soli
       style={[
         styles.surface,
         tone === "primary" && styles.primary,
+        glass && styles.glass,
         elevated && floating && styles.elevated,
         !floating && styles.inline,
         showPressed && (tone === "primary" ? styles.primaryPressed : styles.pressed),
@@ -56,6 +65,9 @@ export const SolidPillSurface = forwardRef<View, PillSurfaceProps>(function Soli
       ]}
       testID={testID}
     >
+      {glass ? (
+        <FrostLayer target={glass} surface={tone === "primary" ? "primary" : "pill"} />
+      ) : null}
       {pressedOverlayStyle ? (
         <Animated.View pointerEvents="none" style={[rnStyles.edgeOverlay, pressedOverlayStyle]}>
           <View
@@ -99,6 +111,7 @@ const styles = StyleSheet.create((theme) => ({
   surface: {
     ...floatingChrome(theme),
   },
+  glass: { backgroundColor: "transparent", borderColor: theme.colors.borderFocus },
   primary: {
     backgroundColor: theme.colors.accent,
     borderColor: theme.colors.accent,

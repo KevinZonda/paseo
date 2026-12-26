@@ -26,9 +26,12 @@ import {
   type DockRenderOptions,
 } from "./draft-preservation-suite";
 import { ComposerDock } from "./index.native";
+import { ComposerOverlap, FrostPreference } from "@/components/ui/frost-context";
+import { CompactViewportContext } from "@/shell-layout/viewport-context";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
+const LAST_ROW_STYLE = { height: 28 };
 const FRAME_STYLE = { width: 390, height: 600 };
 const COMPOSER_STYLES = { short: { height: 80 }, tall: { height: 140 } };
 
@@ -143,6 +146,56 @@ describe("ComposerDock on native", () => {
 
   const conversationHeight = () =>
     host.querySelector('[data-testid="composer-dock-content"]')!.getBoundingClientRect().height;
+
+  it("lets the transcript scroll under glass without shifting the input or losing the last row", async () => {
+    function Transcript() {
+      const overlap = useContext(ComposerOverlap);
+      const style = useMemo(
+        () => ({ flex: 1, justifyContent: "flex-end" as const, paddingBottom: overlap }),
+        [overlap],
+      );
+      return (
+        <View style={style}>
+          <View testID="last-message" style={LAST_ROW_STYLE} />
+        </View>
+      );
+    }
+    const render = (value: "off" | "soft" | "strong") =>
+      act(() =>
+        root.render(
+          <QueryClientProvider client={queryClient}>
+            <KeyboardShiftProvider>
+              <CompactViewportContext.Provider value={true}>
+                <FrostPreference.Provider value={value}>
+                  <View style={FRAME_STYLE}>
+                    <ComposerDock frosted>
+                      <Transcript />
+                      <View testID="editor" style={COMPOSER_STYLES.tall} />
+                    </ComposerDock>
+                  </View>
+                </FrostPreference.Provider>
+              </CompactViewportContext.Provider>
+            </KeyboardShiftProvider>
+          </QueryClientProvider>,
+        ),
+      );
+    render("off");
+    await settleLayout();
+    const original = conversationHeight();
+    const input = host.querySelector('[data-testid="editor"]')!;
+    const top = input.getBoundingClientRect().top;
+    for (const mode of ["soft", "strong", "off"] as const) {
+      render(mode);
+      await settleLayout();
+      expect(host.querySelector('[data-testid="editor"]')).toBe(input);
+      expect(input.getBoundingClientRect().top).toBe(top);
+      expect(
+        host.querySelector('[data-testid="last-message"]')!.getBoundingClientRect().bottom,
+      ).toBe(top);
+      if (mode === "off") expect(conversationHeight()).toBe(original);
+      else expect(conversationHeight()).toBeGreaterThan(original);
+    }
+  });
 
   it("does not re-render when the inline composer is measured", async () => {
     renderDock({ fullscreen: false, composer: "short" });

@@ -7,6 +7,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { FrostPreference, supportsFrost } from "@/components/ui/frost-context";
 import { UnistylesRuntime } from "react-native-unistyles";
 import { resolveContentMaxWidth, useAppSettings, type AppSettings } from "@/hooks/use-settings";
 import { usePluginCatalogStatus } from "@/plugins/registry";
@@ -159,7 +160,9 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   return (
     <ContributedThemesContext.Provider value={value}>
       <AppearanceSystemBars />
-      {children}
+      <FrostPreference.Provider value={supportsFrost ? settings.androidGlass : "off"}>
+        {children}
+      </FrostPreference.Provider>
     </ContributedThemesContext.Provider>
   );
 }

@@ -34,7 +34,13 @@ import {
   updateComposerCapacity,
   type ComposerCapacity,
 } from "./internal/capacity";
-import { resolveDockBottomPlacement } from "./resting-height";
+import { FrostTarget } from "@/components/ui/frost";
+import {
+  ComposerFrostTarget,
+  ComposerOverlap,
+  useFrostTarget,
+} from "@/components/ui/frost-context";
+import { estimateRestingDockHeight, resolveDockBottomPlacement } from "./resting-height";
 
 const ViewportSizing = createContext<SharedValue<ComposerCapacity | undefined> | null>(null);
 
@@ -224,6 +230,7 @@ function useInlineSlotReservation(fullscreen: boolean) {
 }
 
 interface ComposerDockProps {
+  frosted?: boolean;
   children: [ReactNode, ReactNode, ReactNode?];
   centered?: boolean;
   /**
@@ -295,12 +302,18 @@ export function ComposerDock({
   children: [content, composer, overlay],
   centered = false,
   fullscreen = false,
+  frosted = false,
   TranslateView = KeyboardTranslateView,
 }: ComposerDockProps) {
   const insets = useSafeAreaInsets();
   const contentMaxWidth = resolveContentMaxWidth(useAppSettings().settings);
   const centeredClearance = useCenteredClearance(insets.bottom, centered, fullscreen);
   const placement = resolveDockBottomPlacement(insets.bottom);
+  const compact = useIsCompactFormFactor();
+  const target = useFrostTarget(frosted && compact && !centered);
+  // Match the negative margin with list tail padding. Growing drafts still use normal
+  // layout, and opening fullscreen keeps the same viewport under the editor.
+  const overlap = target ? estimateRestingDockHeight(insets.bottom) - placement.restingPadding : 0;
   // Preserve the existing centered form's visual balance on tablets.
   const bottomInset = centered ? HEADER_INNER_HEIGHT + 24 : 0;
   const keyboard = resolveDockKeyboardTranslation({
@@ -345,7 +358,11 @@ export function ComposerDock({
         onLayout={centered ? centeredClearance.measureForm : undefined}
       >
         <TranslateView
-          style={layout.contentTranslate}
+          style={
+            overlap
+              ? [layout.contentTranslate, { marginBottom: -overlap }]
+              : layout.contentTranslate
+          }
           enabled={keyboard.content.enabled}
           bottomClearance={keyboard.content.bottomClearance}
           keyboardGap={keyboard.content.keyboardGap}
@@ -359,9 +376,13 @@ export function ComposerDock({
             {/* A responder ancestor intercepts native scroll drags on Android Fabric.
                 Only unclaimed background touches may reach this sibling. */}
             <ComposerDockBackground style={layout.background} />
-            <View style={layout.contentBox} pointerEvents="box-none">
-              {content}
-            </View>
+            <FrostTarget
+              ref={target ?? undefined}
+              style={layout.contentBox}
+              pointerEvents="box-none"
+            >
+              <ComposerOverlap.Provider value={overlap}>{content}</ComposerOverlap.Provider>
+            </FrostTarget>
           </View>
         </TranslateView>
         {conversationReservation.spacer}
@@ -375,7 +396,9 @@ export function ComposerDock({
             style={layout.composerContent}
             onLayout={centered ? undefined : conversationReservation.measureSlot}
           >
-            <View style={layout.composerSurface}>{composer}</View>
+            <ComposerFrostTarget.Provider value={target}>
+              <View style={layout.composerSurface}>{composer}</View>
+            </ComposerFrostTarget.Provider>
           </ComposerViewportContent>
         </TranslateView>
       </ComposerViewportContent>

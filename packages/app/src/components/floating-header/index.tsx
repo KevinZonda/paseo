@@ -4,6 +4,8 @@ import { StyleSheet } from "react-native-unistyles";
 import { Portal, PortalHost } from "@gorhom/portal";
 import { WINDOW_OVERLAY_HOST_DATASET } from "@/components/desktop/titlebar-drag-region";
 import { useRetainedPanelActive } from "@/components/retained-panel";
+import { FrostLayer, FrostTarget } from "@/components/ui/frost";
+import { useFrostTarget } from "@/components/ui/frost-context";
 import { EdgeFade } from "@/components/ui/edge-fade";
 import { useCenterChromeLayout } from "@/shell-layout/provider";
 
@@ -46,6 +48,7 @@ export function FloatingHeaderLayout({
   headerHeight: headerHeightProp,
   children,
 }: FloatingHeaderLayoutProps) {
+  const target = useFrostTarget(floating);
   const overlayHostName = useId();
   const centerChrome = useCenterChromeLayout();
   const resolvedHeaderHeight = headerHeightProp ?? centerChrome.headerHeight;
@@ -56,25 +59,26 @@ export function FloatingHeaderLayout({
       {/* Keep `header` at one tree position across floating <-> in-flow transitions so crossing
           600pt never unmounts WorkspaceCenter's header host or tab-switcher state. */}
       <View style={floating ? styles.overlay : styles.inFlowHeader} pointerEvents="box-none">
-        {floating ? (
+        {floating && !target ? (
           <EdgeFade edge="top" solidFraction={0} backdrop="surface0" style={styles.fade} />
         ) : null}
         <View
           testID={floating ? "floating-header" : undefined}
           collapsable={false}
-          style={floating ? styles.header : undefined}
+          style={floating && !target ? styles.header : undefined}
           pointerEvents="box-none"
         >
+          {target ? <FrostLayer target={target} surface="header" /> : null}
           {header}
         </View>
       </View>
-      <View style={styles.content}>
+      <FrostTarget ref={target ?? undefined} style={styles.content}>
         <OverlayClearanceContext.Provider value={overlayClearance}>
           <OverlayHostContext.Provider value={floating ? overlayHostName : null}>
             {children(overlayClearance)}
           </OverlayHostContext.Provider>
         </OverlayClearanceContext.Provider>
-      </View>
+      </FrostTarget>
       <View
         style={styles.statusOverlay}
         dataSet={WINDOW_OVERLAY_HOST_DATASET}

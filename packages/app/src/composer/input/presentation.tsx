@@ -3,6 +3,8 @@ import { View, type ViewProps } from "react-native";
 import Maximize2 from "lucide-react-native/icons/maximize-2";
 import Minimize2 from "lucide-react-native/icons/minimize-2";
 import { useTranslation } from "react-i18next";
+import { FrostLayer } from "@/components/ui/frost";
+import type { FrostTargetRef } from "@/components/ui/frost-context";
 import { Button } from "@/components/ui/button";
 import { ComposerFullscreenBody, ComposerFullscreenFooter } from "@/composer/dock";
 import { useComposerKeyboardScope } from "@/composer/keyboard-scope";
@@ -36,6 +38,7 @@ export function ComposerInputPresentation({
   send,
   error,
   onExit,
+  frostTarget,
   inputWrapperRef,
   inputWrapperStyle,
   inputPointerEvents,
@@ -53,6 +56,7 @@ export function ComposerInputPresentation({
   error: ReactNode;
   onExit: () => void;
   inputWrapperRef: Ref<View>;
+  frostTarget: FrostTargetRef | null;
   inputWrapperStyle: ViewProps["style"];
   inputPointerEvents: ViewProps["pointerEvents"];
   attachmentSlot: ReactNode;
@@ -111,6 +115,9 @@ export function ComposerInputPresentation({
           style={fullscreen ? styles.fullscreenInputWrapper : inputWrapperStyle}
           pointerEvents={inputPointerEvents}
         >
+          {frostTarget && !fullscreen ? (
+            <FrostLayer target={frostTarget} surface="composer" />
+          ) : null}
           {fullscreen ? null : attachmentSlot}
           <View style={fullscreen ? styles.fullscreenTextSurface : styles.inlineTextSurface}>
             {surface}

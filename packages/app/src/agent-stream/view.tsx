@@ -452,7 +452,7 @@ function ScrollToBottomButton({
           accessibilityLabel={t("agentStream.scrollToBottom")}
           testID="scroll-to-bottom-button"
         >
-          <ChevronDown size={24} color={stylesheet.scrollToBottomIcon.color} />
+          <ThemedChevronDown size={24} uniProps={primaryColorMapping} />
         </Pressable>
       </Animated.View>
     </View>
@@ -1661,6 +1661,7 @@ function ToolCallSlot({
 }
 
 const ThemedLoadingSpinner = withUnistyles(LoadingSpinner);
+const ThemedChevronDown = withUnistyles(ChevronDown);
 const ThemedCheckIcon = withUnistyles(Check);
 const ThemedXIcon = withUnistyles(X);
 
@@ -2041,9 +2042,6 @@ const stylesheet = StyleSheet.create((theme) => ({
     alignItems: "center",
     justifyContent: "center",
     ...theme.shadow.sm,
-  },
-  scrollToBottomIcon: {
-    color: theme.colors.foreground,
   },
 }));
 
