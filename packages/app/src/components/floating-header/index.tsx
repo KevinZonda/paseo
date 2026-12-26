@@ -7,7 +7,6 @@ import { WINDOW_OVERLAY_HOST_DATASET } from "@/components/desktop/titlebar-drag-
 import { useRetainedPanelActive } from "@/components/retained-panel";
 import { FrostTarget } from "@/components/ui/frost";
 import { useFrostTarget } from "@/components/ui/frost-context";
-import { useControlPress } from "@/components/ui/control-motion";
 import { EdgeFade } from "@/components/ui/edge-fade";
 import { useCenterChromeLayout } from "@/shell-layout/provider";
 import { HeaderIsland } from "./header-island";
@@ -54,7 +53,6 @@ export function FloatingHeaderLayout({
 }: FloatingHeaderLayoutProps) {
   const target = useFrostTarget(floating);
   const progress = useSharedValue(0);
-  const press = useControlPress(0.984);
   const island = target ? progress : null;
   const overlayHostName = useId();
   const centerChrome = useCenterChromeLayout();
@@ -70,19 +68,13 @@ export function FloatingHeaderLayout({
           <EdgeFade edge="top" solidFraction={0} backdrop="surface0" style={styles.fade} />
         ) : null}
         <View
-          {...(target ? press.handlers : null)}
           testID={floating ? "floating-header" : undefined}
           collapsable={false}
           style={floating && !target ? styles.header : undefined}
           pointerEvents="box-none"
         >
           {target ? (
-            <HeaderIsland
-              pressStyle={press.style}
-              target={target}
-              progress={progress}
-              headerHeight={resolvedHeaderHeight}
-            />
+            <HeaderIsland target={target} progress={progress} headerHeight={resolvedHeaderHeight} />
           ) : null}
           <HeaderPillProgress.Provider value={island}>{header}</HeaderPillProgress.Provider>
         </View>

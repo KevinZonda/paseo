@@ -17,7 +17,7 @@ import {
   iconButtonChromeGlyphSize,
   iconButtonChromeStyle,
   useIconButtonChromeHitSlop,
-  useIconButtonChromeStyle,
+  useIconButtonChrome,
   smallIconButtonChromeFrameSize,
   type IconButtonChromeSize,
 } from "@/components/ui/icon-button-chrome";
@@ -100,7 +100,7 @@ export function ToolbarButton({
   testID,
   ...props
 }: ToolbarButtonProps) {
-  const buttonStyle = useIconButtonChromeStyle({
+  const chrome = useIconButtonChrome({
     size,
     compact,
     active: selected,
@@ -135,9 +135,9 @@ export function ToolbarButton({
             accessibilityRole="button"
             accessibilityLabel={label}
             accessibilityState={accessibilityState}
-            style={buttonStyle}
+            style={chrome.style}
           >
-            {children}
+            {chrome.content(children)}
           </DropdownMenuTrigger>
         </TooltipTrigger>
         {tooltip}
@@ -156,9 +156,9 @@ export function ToolbarButton({
         accessibilityLabel={label}
         accessibilityState={accessibilityState}
         onPress={onPress}
-        style={buttonStyle}
+        style={chrome.style}
       >
-        {children}
+        {chrome.content(children)}
       </TooltipTrigger>
       {tooltip}
     </Tooltip>

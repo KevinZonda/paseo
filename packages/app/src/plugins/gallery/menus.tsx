@@ -41,7 +41,7 @@ import {
   useIconButtonChromeGlyphSize,
   useIconButtonChromeHitSlop,
   useIconButtonChromeScope,
-  useIconButtonChromeStyle,
+  useIconButtonChrome,
 } from "@/components/ui/icon-button-chrome";
 import { foregroundIconColorMapping, mutedIconColorMapping } from "@/components/ui/icon-color";
 import { useIsCompactFormFactor } from "@/constants/layout";
@@ -118,7 +118,7 @@ export function MenuTrigger({ label, testID }: { label: string; testID: string }
   const compact = useIsCompactFormFactor();
   const scope = useIconButtonChromeScope();
   const inPill = scope === "pill";
-  const style = useIconButtonChromeStyle({
+  const chrome = useIconButtonChrome({
     size: "small",
     compact,
     style: inPill ? undefined : styles.trigger,
@@ -130,15 +130,15 @@ export function MenuTrigger({ label, testID }: { label: string; testID: string }
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={hitSlop}
-      style={style}
+      style={chrome.style}
       testID={testID}
     >
-      {({ hovered, open }: TriggerState) => (
+      {chrome.content(({ hovered, open }: TriggerState) => (
         <ThemedMore
           size={glyphSize}
           uniProps={hovered || open ? foregroundIconColorMapping : mutedIconColorMapping}
         />
-      )}
+      ))}
     </DropdownMenuTrigger>
   );
 }

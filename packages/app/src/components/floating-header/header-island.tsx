@@ -1,9 +1,5 @@
-import { StyleSheet, type ViewStyle } from "react-native";
-import Animated, {
-  useAnimatedStyle,
-  type SharedValue,
-  type AnimatedStyle,
-} from "react-native-reanimated";
+import { StyleSheet } from "react-native";
+import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 import { EdgeFade } from "@/components/ui/edge-fade";
 import { FLOATING_RAIL } from "@/components/ui/floating-control";
 import { FrostLayer } from "@/components/ui/frost";
@@ -13,13 +9,12 @@ import { useViewportSnapshot } from "@/shell-layout/viewport-context";
 
 interface HeaderIslandProps {
   target: FrostTargetRef;
-  pressStyle: AnimatedStyle<ViewStyle>;
   progress: SharedValue<number>;
   headerHeight: number;
 }
 
 // Animate only the backdrop. Both lines of text and all hit targets stay in place.
-export function HeaderIsland({ target, progress, headerHeight, pressStyle }: HeaderIslandProps) {
+export function HeaderIsland({ target, progress, headerHeight }: HeaderIslandProps) {
   const rowHeight = compactHeaderInnerHeight(useViewportSnapshot().fontScale);
   const topBand = Math.max(0, headerHeight - rowHeight);
   const height = rowHeight + 4;
@@ -43,7 +38,7 @@ export function HeaderIsland({ target, progress, headerHeight, pressStyle }: Hea
       />
       <Animated.View
         pointerEvents="none"
-        style={[styles.island, { height, borderRadius: height / 2 }, shape, pressStyle]}
+        style={[styles.island, { height, borderRadius: height / 2 }, shape]}
       >
         <FrostLayer target={target} surface="pill" />
       </Animated.View>

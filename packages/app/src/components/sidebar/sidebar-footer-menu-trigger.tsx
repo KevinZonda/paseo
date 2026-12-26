@@ -40,10 +40,10 @@ export function SidebarFooterMenuTrigger({
             accessibilityRole="button"
             accessibilityLabel={label}
           >
-            {({ hovered, pressed, open }) => (
+            {chrome.content(({ hovered, pressed, open }) => (
               <>
                 {chrome.showBareHighlight ? (
-                  <SidebarFooterIconHighlight visible={pressed || open} />
+                  <SidebarFooterIconHighlight visible={pressed || Boolean(open)} />
                 ) : null}
                 <DensityIcon
                   icon={icon}
@@ -51,7 +51,7 @@ export function SidebarFooterMenuTrigger({
                   color={hovered ? "foreground" : "foregroundMuted"}
                 />
               </>
-            )}
+            ))}
           </DropdownMenuTrigger>
         </View>
       </TooltipTrigger>

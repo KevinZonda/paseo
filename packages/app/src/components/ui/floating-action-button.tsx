@@ -1,10 +1,8 @@
-import { forwardRef, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
-import { Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { forwardRef, useCallback, useMemo, useState, type ReactNode } from "react";
+import { Platform, Pressable, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import type { LucideIcon } from "lucide-react-native";
 import { StyleSheet } from "react-native-unistyles";
-import { HeaderPillProgress } from "@/components/floating-header/island-progress";
-import { FloatingFrostTarget } from "./frost-context";
-import { PressMotion } from "./control-motion";
+import { RoundButtonFace } from "./control-motion";
 import { PressHighlight } from "@/components/ui/press-highlight";
 import {
   IconButtonChromeOrientationProvider,
@@ -55,6 +53,41 @@ export const FloatingButton = forwardRef<View, FloatingButtonProps>(function Flo
   const handlePressOut = useCallback(() => setPressed(false), []);
   const accessibilityState = useMemo(() => ({ disabled }), [disabled]);
   const buttonStyle = useMemo(() => [styles.buttonInner, label ? styles.labeled : null], [label]);
+  const icon = (
+    <Icon
+      size={iconButtonChromeGlyphSize("floating", isCompact)}
+      color={tone === "primary" ? styles.primaryGlyph.color : styles.glyph.color}
+    />
+  );
+  const backdrop = useMemo(
+    () =>
+      Platform.OS === "android" && !label ? (
+        <PillSurface tone={tone} style={styles.backdrop}>
+          {null}
+        </PillSurface>
+      ) : null,
+    [label, tone],
+  );
+  if (backdrop) {
+    return (
+      <Pressable
+        ref={ref}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        accessibilityState={accessibilityState}
+        disabled={disabled}
+        onPress={onPress}
+        style={[styles.buttonSurface, disabled && styles.disabled, style]}
+        testID={testID}
+      >
+        {(state) => (
+          <RoundButtonFace pressed={state.pressed} backdrop={backdrop}>
+            {icon}
+          </RoundButtonFace>
+        )}
+      </Pressable>
+    );
+  }
   return (
     <PillSurface
       tone={tone}
@@ -75,10 +108,7 @@ export const FloatingButton = forwardRef<View, FloatingButtonProps>(function Flo
         style={buttonStyle}
         testID={testID}
       >
-        <Icon
-          size={iconButtonChromeGlyphSize("floating", isCompact)}
-          color={tone === "primary" ? styles.primaryGlyph.color : styles.glyph.color}
-        />
+        {icon}
         {label ? (
           <Text style={tone === "primary" ? styles.primaryLabel : styles.label}>{label}</Text>
         ) : null}
@@ -128,27 +158,22 @@ export function FloatingCapsule({
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }) {
-  const target = useContext(FloatingFrostTarget);
-  const header = useContext(HeaderPillProgress);
   const capsuleStyle = useMemo(
     () => [orientation === "vertical" ? styles.verticalCapsule : styles.capsule, style],
     [orientation, style],
   );
-  const capsule = (
+  return (
     <PillSurface floating={floating} style={capsuleStyle} testID={testID}>
       <IconButtonChromeOrientationProvider value={orientation}>
         {children}
       </IconButtonChromeOrientationProvider>
     </PillSurface>
   );
-  return (floating ? target : header) ? (
-    <PressMotion scale={0.972}>{capsule}</PressMotion>
-  ) : (
-    capsule
-  );
 }
 
 const styles = StyleSheet.create((theme) => ({
+  disabled: { opacity: theme.opacity[50] },
+  backdrop: { position: "absolute", inset: 0 },
   buttonSurface: {
     width: FLOATING_CONTROL_SIZE,
     height: FLOATING_CONTROL_SIZE,

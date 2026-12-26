@@ -1,5 +1,11 @@
 import { useCallback, useLayoutEffect, useRef, type ReactNode } from "react";
-import { Platform } from "react-native";
+import {
+  Platform,
+  StyleSheet as RNStyleSheet,
+  View,
+  type PressableStateCallbackType,
+} from "react-native";
+import { StyleSheet } from "react-native-unistyles";
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -12,7 +18,7 @@ import Animated, {
 const RELEASE = { damping: 18, stiffness: 360, mass: 0.65 };
 
 // Observe touches without claiming the responder from a button, menu or drag gesture.
-export function useControlPress(scale: number) {
+function useControlPress(scale: number) {
   const pressure = useSharedValue(0);
   const down = useCallback(() => {
     pressure.set(withTiming(1, { duration: 85 }));
@@ -45,6 +51,70 @@ function TouchMotion({ children, scale = 0.94 }: { children: ReactNode; scale?: 
     </Animated.View>
   );
 }
+
+type ButtonState = PressableStateCallbackType & { open?: boolean };
+export type ButtonContent = ReactNode | ((state: ButtonState) => ReactNode);
+
+// Keep the Pressable, its hit slop and any menu anchor stationary. Pressability owns
+// cancellation, disabled state and the minimum press duration for quick taps.
+export function roundButtonContent(children: ButtonContent, active = false) {
+  if (Platform.OS !== "android") return children;
+  return (state: ButtonState) => (
+    <RoundButtonFace pressed={state.pressed} highlighted={active || state.open || state.hovered}>
+      {typeof children === "function" ? children(state) : children}
+    </RoundButtonFace>
+  );
+}
+
+export function RoundButtonFace({
+  pressed,
+  highlighted = false,
+  backdrop,
+  children,
+}: {
+  pressed: boolean;
+  highlighted?: boolean;
+  backdrop?: ReactNode;
+  children: ReactNode;
+}) {
+  const reduced = useReducedMotion();
+  const pressure = useSharedValue(pressed ? 1 : 0);
+  useLayoutEffect(() => {
+    pressure.set(pressed ? withTiming(1, { duration: 85 }) : withSpring(0, RELEASE));
+  }, [pressed, pressure]);
+  const face = useAnimatedStyle(
+    () => ({ transform: [{ scale: reduced ? 1 : 1 - 0.08 * pressure.get() }] }),
+    [pressure, reduced],
+  );
+  const wash = useAnimatedStyle(
+    () => ({ opacity: highlighted ? 0 : Math.max(0, Math.min(1, pressure.get())) }),
+    [pressure, highlighted],
+  );
+  return (
+    <Animated.View pointerEvents="none" style={[roundStyles.face, face]}>
+      {backdrop}
+      <Animated.View style={[RNStyleSheet.absoluteFill, wash]}>
+        <View style={roundFill.highlight} />
+      </Animated.View>
+      {children}
+    </Animated.View>
+  );
+}
+
+const roundStyles = RNStyleSheet.create({
+  face: { ...RNStyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
+});
+
+const roundFill = StyleSheet.create((theme) => ({
+  highlight: {
+    flex: 1,
+    borderRadius: theme.borderRadius.full,
+    backgroundColor: theme.colors.interactionHighlight,
+    borderTopWidth: RNStyleSheet.hairlineWidth,
+    borderTopColor:
+      theme.colorScheme === "dark" ? "rgba(255,255,255,0.28)" : "rgba(255,255,255,0.9)",
+  },
+}));
 
 // Keep a single action and accessibility node, even during rapid voice/send/stop changes.
 export function ActionMotion({ children, action }: { children: ReactNode; action: string }) {

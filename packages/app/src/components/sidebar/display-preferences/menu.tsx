@@ -33,7 +33,7 @@ import Type from "lucide-react-native/icons/type";
 import {
   iconButtonChromeHitSlop,
   useIconButtonChromeGlyphSize,
-  useIconButtonChromeStyle,
+  useIconButtonChrome,
 } from "@/components/ui/icon-button-chrome";
 import { foregroundIconColorMapping } from "@/components/ui/icon-color";
 import {
@@ -222,7 +222,7 @@ export function SidebarDisplayPreferencesMenu({
 } = {}): ReactElement {
   const { t } = useTranslation();
   const preferences = useSidebarDisplayPreferences();
-  const capsuleButtonStyle = useIconButtonChromeStyle({ size: "floating", compact: true });
+  const chrome = useIconButtonChrome({ size: "floating", compact: true });
   const capsuleGlyphSize = useIconButtonChromeGlyphSize("floating", true);
   const hosts = useHosts();
   // `allProjects`, never `projects`: the model's `projects` is already filtered, so a picker fed
@@ -364,13 +364,15 @@ export function SidebarDisplayPreferencesMenu({
       <MenuRoot compactMode="sheet">
         {variant === "capsule" ? (
           <MenuTrigger
-            style={capsuleButtonStyle}
+            style={chrome.style}
             hitSlop={iconButtonChromeHitSlop("floating")}
             accessibilityRole={isWeb ? undefined : "button"}
             accessibilityLabel={t("sidebar.display.trigger")}
             testID="sidebar-display-preferences-menu"
           >
-            <ThemedListFilter size={capsuleGlyphSize} uniProps={foregroundIconColorMapping} />
+            {chrome.content(
+              <ThemedListFilter size={capsuleGlyphSize} uniProps={foregroundIconColorMapping} />,
+            )}
           </MenuTrigger>
         ) : (
           <MenuTrigger

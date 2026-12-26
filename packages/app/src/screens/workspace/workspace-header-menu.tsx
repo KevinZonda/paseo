@@ -27,7 +27,7 @@ import {
   useIconButtonChromeGlyphSize,
   useIconButtonChromeHitSlop,
   useIconButtonChromeScope,
-  useIconButtonChromeStyle,
+  useIconButtonChrome,
 } from "@/components/ui/icon-button-chrome";
 import { useWorkspaceGitMenuPage } from "@/git/workspace-actions";
 import { useVerticalBarOverflow } from "@/window-layout";
@@ -221,7 +221,7 @@ function WorkspaceHeaderMenuDesktopFrame({
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useKeyedState(workspace.key, false);
   const chromeScope = useIconButtonChromeScope();
-  const triggerStyle = useIconButtonChromeStyle({ size: "large" });
+  const chrome = useIconButtonChrome({ size: "large" });
   const chromeHitSlop = useIconButtonChromeHitSlop("large");
   const archivedAgents = useArchivedAgentsMenu(workspace);
   const pages = useMemo(
@@ -232,7 +232,7 @@ function WorkspaceHeaderMenuDesktopFrame({
     <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
       <DropdownMenuTrigger
         testID="workspace-header-menu-trigger"
-        style={triggerStyle}
+        style={chrome.style}
         hitSlop={chromeHitSlop}
         accessibilityRole="button"
         accessibilityLabel={
@@ -241,10 +241,12 @@ function WorkspaceHeaderMenuDesktopFrame({
             : t("workspace.header.actions.workspaceActions")
         }
       >
-        {needsAttention ? (
-          <WorkspaceHeaderMenuAttentionTriggerIcon />
-        ) : (
-          <WorkspaceHeaderMenuTriggerIcon />
+        {chrome.content(
+          needsAttention ? (
+            <WorkspaceHeaderMenuAttentionTriggerIcon />
+          ) : (
+            <WorkspaceHeaderMenuTriggerIcon />
+          ),
         )}
       </DropdownMenuTrigger>
       <DropdownMenuContent
@@ -406,7 +408,7 @@ export function WorkspaceHeaderMenuMobile({
   );
   const { t } = useTranslation();
   const router = useRouter();
-  const triggerStyle = useIconButtonChromeStyle({ size: "large" });
+  const chrome = useIconButtonChrome({ size: "large" });
   const chromeHitSlop = useIconButtonChromeHitSlop("large");
   const { config } = useDaemonConfig(serverId);
   const profiles = useMemo(
@@ -452,7 +454,7 @@ export function WorkspaceHeaderMenuMobile({
     <DropdownMenu open={isOpen} onOpenChange={setIsOpen} compactMode="sheet">
       <DropdownMenuTrigger
         testID="workspace-header-menu-trigger"
-        style={triggerStyle}
+        style={chrome.style}
         hitSlop={chromeHitSlop ?? COMPACT_HEADER_BUTTON_HIT_SLOP}
         accessibilityRole="button"
         accessibilityLabel={
@@ -461,10 +463,12 @@ export function WorkspaceHeaderMenuMobile({
             : t("workspace.header.actions.workspaceActions")
         }
       >
-        {scriptsMenu.needsAttention ? (
-          <WorkspaceHeaderMenuAttentionTriggerIcon />
-        ) : (
-          <WorkspaceHeaderMenuTriggerIcon />
+        {chrome.content(
+          scriptsMenu.needsAttention ? (
+            <WorkspaceHeaderMenuAttentionTriggerIcon />
+          ) : (
+            <WorkspaceHeaderMenuTriggerIcon />
+          ),
         )}
       </DropdownMenuTrigger>
       <DropdownMenuContent

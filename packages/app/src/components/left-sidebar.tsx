@@ -85,7 +85,7 @@ import {
   iconButtonChromeHang,
   useIconButtonChromeHitSlop,
   useIconButtonChromeScope,
-  useIconButtonChromeStyle,
+  useIconButtonChrome,
 } from "@/components/ui/icon-button-chrome";
 import { PillGroup } from "@/components/ui/pill-surface";
 import {
@@ -755,12 +755,12 @@ function TopBarIconButton({
   shortcutKeys?: ReturnType<typeof useShortcutKeys>;
 }) {
   const chromeScope = useIconButtonChromeScope();
-  const buttonStyle = useIconButtonChromeStyle({ size: "large" });
+  const chrome = useIconButtonChrome({ size: "large" });
   const hitSlop = useIconButtonChromeHitSlop("large");
   return (
     <Tooltip delayDuration={300} enabledOnDesktop enabledOnMobile={false}>
       <TooltipTrigger
-        style={buttonStyle}
+        style={chrome.style}
         hitSlop={hitSlop}
         testID={testID}
         nativeID={testID}
@@ -771,13 +771,13 @@ function TopBarIconButton({
         dataSet={WINDOW_NO_DRAG_DATASET}
         onPress={onPress}
       >
-        {({ hovered }) => (
+        {chrome.content(({ hovered }) => (
           <DensityIcon
             icon={icon}
             size={chromeScope === "pill" ? "lg" : "md"}
             color={hovered ? "foreground" : "foregroundMuted"}
           />
-        )}
+        ))}
       </TooltipTrigger>
       <TooltipContent side="bottom" align="center" offset={8} testID={`${testID}-tooltip`}>
         <IconTooltipContent label={label} shortcutKeys={shortcutKeys} />

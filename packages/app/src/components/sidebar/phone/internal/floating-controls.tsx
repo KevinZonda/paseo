@@ -19,10 +19,7 @@ import {
 import { PressMotion } from "@/components/ui/control-motion";
 import { FloatingCapsule } from "@/components/ui/floating-action-button";
 import { FLOATING_CONTROL_SIZE } from "@/components/ui/floating-control";
-import {
-  useIconButtonChromeGlyphSize,
-  useIconButtonChromeStyle,
-} from "@/components/ui/icon-button-chrome";
+import { useIconButtonChromeGlyphSize } from "@/components/ui/icon-button-chrome";
 import { foregroundIconColorMapping } from "@/components/ui/icon-color";
 import { ToolbarButton } from "@/components/ui/pane-content-toolbar";
 import {
@@ -146,16 +143,8 @@ export function PhoneMoreButton({
   place: SidebarPlace<PluginSidebarNavItem<"footer">>;
   actions: PhoneMoreActions;
 }) {
-  const capsuleButtonStyle = useIconButtonChromeStyle({ size: "floating", compact: true });
   const glyphSize = useIconButtonChromeGlyphSize("floating", true);
-  return (
-    <PhoneMoreSheet
-      place={place}
-      actions={actions}
-      triggerStyle={capsuleButtonStyle}
-      glyphSize={glyphSize}
-    />
-  );
+  return <PhoneMoreSheet place={place} actions={actions} glyphSize={glyphSize} />;
 }
 
 /** Shared launcher wiring used by both the horizontal phone bar and folded Duo vertical bar. */

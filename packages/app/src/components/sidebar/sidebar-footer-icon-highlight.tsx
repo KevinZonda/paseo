@@ -3,7 +3,7 @@ import { StyleSheet } from "react-native-unistyles";
 import {
   useIconButtonChromeHitSlop,
   useIconButtonChromeScope,
-  useIconButtonChromeStyle,
+  useIconButtonChrome,
 } from "@/components/ui/icon-button-chrome";
 
 /** Resolves pill vs bare-icon frame, hit slop, and highlight rendering for sidebar footer controls. */
@@ -15,10 +15,11 @@ export function useSidebarFooterIconChrome({
   active?: boolean;
 }) {
   const isPill = useIconButtonChromeScope() === "pill";
-  const pillStyle = useIconButtonChromeStyle({ size: "large", active });
+  const pill = useIconButtonChrome({ size: "large", active });
   const pillHitSlop = useIconButtonChromeHitSlop("large");
   return {
-    style: isPill ? pillStyle : bareStyle,
+    style: isPill ? pill.style : bareStyle,
+    content: pill.content,
     hitSlop: isPill ? pillHitSlop : undefined,
     showBareHighlight: !isPill,
   };

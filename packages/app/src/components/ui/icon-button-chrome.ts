@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext } from "react";
-import type { Insets, StyleProp, ViewStyle } from "react-native";
+import { Platform, type Insets, type StyleProp, type ViewStyle } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import {
   bySizing,
@@ -14,6 +14,7 @@ import {
   FLOATING_CAPSULE_BUTTON_HIT_SLOP,
   FLOATING_CAPSULE_VERTICAL_BUTTON_HIT_SLOP,
 } from "@/components/ui/floating-control";
+import { roundButtonContent, type ButtonContent } from "./control-motion";
 import { ICON_SIZE } from "@/styles/theme";
 
 export { extraMutedIconColorMapping, mutedIconColorMapping } from "@/components/ui/icon-color";
@@ -79,19 +80,24 @@ export function resolveIconButtonChromeSize(
   return size;
 }
 
-/** The same state callback works with Pressable, TooltipTrigger, and DropdownMenuTrigger. */
-export function useIconButtonChromeStyle({
+type ChromeOptions = Omit<IconButtonChromeOptions, "state"> & { active?: boolean };
+
+/** Pair the frame with its moving face. Selected and open backgrounds stay on the frame. */
+export function useIconButtonChrome({
   size,
   compact,
   disabled,
   round,
   style,
   active,
-}: Omit<IconButtonChromeOptions, "state"> & { active?: boolean }) {
-  const scope = useContext(IconButtonChromeContext);
+}: ChromeOptions) {
+  const scope = useIconButtonChromeScope();
   const resolvedSize = resolveIconButtonChromeSize(scope, size);
-  const resolvedRound = scope === "pill" || scope === "header-island" || round;
-  return useCallback(
+  const resolvedRound = scope !== "default" || round || resolvedSize === "floating";
+  const animated = Platform.OS === "android" && resolvedRound;
+  const content = (children: ButtonContent) =>
+    animated ? roundButtonContent(children, active) : children;
+  const frame = useCallback(
     (state: IconButtonChromeState) =>
       iconButtonChromeStyle({
         size: resolvedSize,
@@ -99,10 +105,11 @@ export function useIconButtonChromeStyle({
         disabled,
         round: resolvedRound,
         style,
-        state: { ...state, active: active || state.active },
+        state: { ...state, pressed: !animated && state.pressed, active: active || state.active },
       }),
-    [resolvedSize, resolvedRound, compact, disabled, style, active],
+    [resolvedSize, resolvedRound, compact, disabled, style, active, animated],
   );
+  return { style: frame, content };
 }
 
 /** Shared hitbox and interaction chrome for icon-only header and toolbar controls. */

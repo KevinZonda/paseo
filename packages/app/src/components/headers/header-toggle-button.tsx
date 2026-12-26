@@ -8,7 +8,7 @@ import { isWeb } from "@/constants/platform";
 import {
   iconButtonChromeFrameStyle,
   useIconButtonChromeHitSlop,
-  useIconButtonChromeStyle,
+  useIconButtonChrome,
 } from "@/components/ui/icon-button-chrome";
 
 interface HeaderToggleButtonState {
@@ -47,7 +47,7 @@ export function HeaderToggleButton({
       ? ({ "aria-expanded": expandedState } as Record<string, boolean>)
       : null;
 
-  const combinedStyle = useIconButtonChromeStyle({
+  const chrome = useIconButtonChrome({
     size: "large",
     disabled: Boolean(disabled),
     style,
@@ -63,12 +63,14 @@ export function HeaderToggleButton({
         disabled={disabled}
         hitSlop={resolvedHitSlop}
         onPress={onPress}
-        style={combinedStyle}
+        style={chrome.style}
       >
-        {typeof children === "function"
-          ? (state: { pressed: boolean; hovered?: boolean }) =>
-              children({ hovered: Boolean(state.hovered), pressed: state.pressed })
-          : children}
+        {chrome.content(
+          typeof children === "function"
+            ? (state: { pressed: boolean; hovered?: boolean }) =>
+                children({ hovered: Boolean(state.hovered), pressed: state.pressed })
+            : children,
+        )}
       </TooltipTrigger>
       <TooltipContent testID={tooltipTestID} side={tooltipSide} align="center" offset={8}>
         <View style={styles.tooltipRow}>

@@ -6,13 +6,13 @@ import Ellipsis from "lucide-react-native/icons/ellipsis";
 import FolderPlus from "lucide-react-native/icons/folder-plus";
 import { useCallback, useMemo, useRef, useState, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
-import { View, type Insets, type StyleProp, type ViewStyle } from "react-native";
+import { View, type Insets } from "react-native";
 import { withUnistyles } from "react-native-unistyles";
 import { SidebarHelpMenuItems } from "@/components/sidebar/sidebar-help-menu";
 import { DensityIcon } from "@/components/ui/density-icon";
 import {
   useIconButtonChromeHitSlop,
-  type IconButtonChromeState,
+  useIconButtonChrome,
 } from "@/components/ui/icon-button-chrome";
 import { foregroundIconColorMapping } from "@/components/ui/icon-color";
 import {
@@ -69,19 +69,18 @@ const HELP_PAGE_ID = "help";
 export function PhoneMoreSheet({
   place,
   actions,
-  triggerStyle,
   triggerHitSlop,
   glyphSize,
 }: {
   place: SidebarPlace<PluginSidebarNavItem<"footer">>;
   actions: PhoneMoreActions;
-  triggerStyle: (state: IconButtonChromeState) => StyleProp<ViewStyle>;
   triggerHitSlop?: Insets;
   glyphSize: number;
 }): ReactElement {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<View | null>(null);
+  const chrome = useIconButtonChrome({ size: "floating", compact: true });
   const defaultHitSlop = useIconButtonChromeHitSlop("floating");
   const resolvedHitSlop = triggerHitSlop ?? defaultHitSlop;
   const openUsage = useOpenSidebarUsage();
@@ -119,13 +118,13 @@ export function PhoneMoreSheet({
     <DropdownMenu open={open} onOpenChange={setOpen} compactMode="sheet">
       <DropdownMenuTrigger
         ref={triggerRef}
-        style={triggerStyle}
+        style={chrome.style}
         hitSlop={resolvedHitSlop}
         accessibilityRole="button"
         accessibilityLabel={t("sidebar.actions.more")}
         testID="sidebar-more"
       >
-        <ThemedEllipsis size={glyphSize} uniProps={foregroundIconColorMapping} />
+        {chrome.content(<ThemedEllipsis size={glyphSize} uniProps={foregroundIconColorMapping} />)}
       </DropdownMenuTrigger>
       <DropdownMenuContent
         sheetTitle={t("sidebar.actions.more")}

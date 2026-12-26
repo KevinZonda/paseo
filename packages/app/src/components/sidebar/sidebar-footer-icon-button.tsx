@@ -55,7 +55,7 @@ export function FooterIconButton({
           accessibilityRole="button"
           onPress={onPress}
         >
-          {({ hovered, pressed }) => (
+          {chrome.content(({ hovered, pressed }) => (
             <>
               {chrome.showBareHighlight ? (
                 <SidebarFooterIconHighlight visible={pressed || Boolean(active)} />
@@ -68,7 +68,7 @@ export function FooterIconButton({
               />
               {badge}
             </>
-          )}
+          ))}
         </Pressable>
       </TooltipTrigger>
       <TooltipContent side="top" align="center" offset={8} testID={`${testID}-tooltip`}>

@@ -13,7 +13,7 @@ import {
   useComposerFullscreen,
   type ComposerEditingSession,
 } from "@/composer/editing-session";
-import { ActionMotion } from "@/components/ui/control-motion";
+import { ActionMotion, roundButtonContent } from "@/components/ui/control-motion";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { View, Platform, Text, useWindowDimensions, type LayoutChangeEvent } from "react-native";
 import {
@@ -329,7 +329,7 @@ const AttachmentDropdown = memo(function AttachmentDropdown({
             testID="message-input-attach-button"
             style={attachButtonStyle}
           >
-            {renderAttachButtonIcon}
+            {roundButtonContent(renderAttachButtonIcon)}
           </DropdownMenuTrigger>
         </TooltipTrigger>
         <TooltipContent side="top" align="center" offset={8}>
@@ -860,7 +860,7 @@ const VoiceButtonTooltip = memo(function VoiceButtonTooltip({
         accessibilityLabel={voiceButtonAccessibilityLabel}
         style={voiceButtonStyle}
       >
-        {renderVoiceButtonIcon}
+        {roundButtonContent(renderVoiceButtonIcon)}
       </TooltipTrigger>
       <TooltipContent side="top" align="center" offset={8}>
         <VoiceTooltipBody voiceTooltipText={voiceTooltipText} shortcut={shortcut} />
@@ -2059,7 +2059,7 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
     const attachButtonStyle = useCallback(
       ({ hovered, pressed }: { hovered?: boolean; pressed?: boolean }) => [
         styles.attachButton,
-        Boolean(hovered || pressed) && styles.iconButtonHovered,
+        Boolean(hovered || (pressed && Platform.OS !== "android")) && styles.iconButtonHovered,
         (!isConnected || disabled) && styles.buttonDisabled,
       ],
       [isConnected, disabled],
@@ -2068,8 +2068,10 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
     const voiceButtonStyle = useCallback(
       ({ hovered, pressed }: { hovered?: boolean; pressed?: boolean }) => [
         styles.voiceButton,
-        Boolean(hovered || pressed) && !isDictating && styles.iconButtonHovered,
-        Boolean(pressed) && isDictating && styles.discPressed,
+        Boolean(hovered || (pressed && Platform.OS !== "android")) &&
+          !isDictating &&
+          styles.iconButtonHovered,
+        Platform.OS !== "android" && Boolean(pressed) && isDictating && styles.discPressed,
         !isDictationStartEnabled && styles.buttonDisabled,
       ],
       [isDictating, isDictationStartEnabled],

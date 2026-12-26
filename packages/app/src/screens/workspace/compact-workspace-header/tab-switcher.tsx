@@ -10,7 +10,7 @@ import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
 import {
   useIconButtonChromeGlyphSize,
   useIconButtonChromeHitSlop,
-  useIconButtonChromeStyle,
+  useIconButtonChrome,
 } from "@/components/ui/icon-button-chrome";
 import { iconLineWidth, useIconStrokeWidth } from "@/components/ui/icon-stroke";
 import {
@@ -166,7 +166,7 @@ export const MobileWorkspaceTabSwitcherTrigger = memo(function MobileWorkspaceTa
   anchorRef?: RefObject<View | null>;
 }) {
   const { t } = useTranslation();
-  const triggerStyle = useIconButtonChromeStyle({ size: "large" });
+  const chrome = useIconButtonChrome({ size: "large" });
   const chromeHitSlop = useIconButtonChromeHitSlop("large");
   const glyphSize = useIconButtonChromeGlyphSize("large");
   // The badge stands in for a header glyph, so it outlines at the line those glyphs draw.
@@ -187,12 +187,14 @@ export const MobileWorkspaceTabSwitcherTrigger = memo(function MobileWorkspaceTa
       accessibilityRole="button"
       accessibilityLabel={t("workspace.tabs.switcher.trigger", { count: tabCount })}
       hitSlop={chromeHitSlop ?? TAB_SWITCHER_TRIGGER_HIT_SLOP}
-      style={triggerStyle}
+      style={chrome.style}
       onPress={handlePress}
     >
-      <View style={badgeStyle}>
-        <Text style={styles.tabCountText}>{tabCount}</Text>
-      </View>
+      {chrome.content(
+        <View style={badgeStyle}>
+          <Text style={styles.tabCountText}>{tabCount}</Text>
+        </View>,
+      )}
     </Pressable>
   );
 });
