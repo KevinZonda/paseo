@@ -93,7 +93,7 @@ function grammarQuery(vendorDir, id, manifestPath, manifest) {
 }
 
 function toCStringLines(text) {
-  const lines = text.split('\n');
+  const lines = text.split(/\r?\n/);
   return lines
     .map((line, i) => {
       // Escape backslashes, quotes, and every '?' so sequences like "??=" in a
