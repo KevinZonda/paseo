@@ -25,6 +25,7 @@ import {
   type LegendListRenderItemProps,
   useSyncLayout,
 } from "@legendapp/list/react-native";
+import { useHeaderScroll } from "@/components/floating-header/island-progress";
 import { useRetainedPanelActive } from "@/components/retained-panel";
 import { useNativeSplashHold } from "@/native-splash";
 import type { StreamItem } from "@/types/stream";
@@ -243,6 +244,7 @@ function NativeStreamViewport(
     viewportMeasuredForKey: null as string | null,
     contentMeasuredForKey: null as string | null,
   });
+  const publishHeaderScroll = useHeaderScroll(isActive, streamViewportMetricsRef);
   const isUserScrollActiveRef = useRef(false);
   // Older messages sit at the content start.
   const scrollKeyboardDismiss = useFlickKeyboardDismiss({ farEnd: "start" });
@@ -396,9 +398,10 @@ function NativeStreamViewport(
       });
       const endOffsetY = Math.max(0, metrics.contentHeight - metrics.viewportHeight);
       streamViewportMetricsRef.current = { ...metrics, offsetY: endOffsetY };
+      publishHeaderScroll();
       onNearBottomChange(true);
     },
-    [onNearBottomChange],
+    [onNearBottomChange, publishHeaderScroll],
   );
 
   const bottomAnchorController = useBottomAnchorController({
@@ -691,6 +694,7 @@ function NativeStreamViewport(
     };
 
     const nearBottom = isScrollEventNearBottom(event);
+    publishHeaderScroll();
     publishNearBottom();
     if (!isEndPinnedRef.current && isListPlacedRef.current) {
       lastReadingAnchorRef.current = listRef.current?.anchorVisibleContent({ hold: false }) ?? null;
@@ -847,6 +851,7 @@ function NativeStreamViewport(
       offsetY: nextOffsetY,
       contentMeasuredForKey: "native-virtualized",
     };
+    publishHeaderScroll();
     bottomAnchorController.handleContentSizeChange();
     evaluateHistoryStart();
     // Report readiness immediately when the list finishes placing rows so compact switches lift

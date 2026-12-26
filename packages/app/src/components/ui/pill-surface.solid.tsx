@@ -1,12 +1,17 @@
+import { HeaderPillProgress } from "@/components/floating-header/island-progress";
 import { FrostLayer } from "./frost";
 import { FloatingFrostTarget } from "./frost-context";
 import { forwardRef, useContext } from "react";
 import { StyleSheet as RNStyleSheet, View } from "react-native";
-import Animated, { type AnimatedStyle } from "react-native-reanimated";
+import Animated, {
+  useAnimatedStyle,
+  type SharedValue,
+  type AnimatedStyle,
+} from "react-native-reanimated";
 import { StyleSheet } from "react-native-unistyles";
 import type { ViewStyle } from "react-native";
 import { FLOATING_CHROME_BORDER_WIDTH, floatingChrome } from "./floating-control";
-import type { PillGroupProps, PillSurfaceProps } from "./pill-surface-model";
+import type { PillGroupProps, PillSurfaceProps, PillTone } from "./pill-surface-model";
 
 /**
  * Shared outer-aligned active highlight overlay rendered by both solid and glass `PillSurface`
@@ -25,9 +30,29 @@ export function PillHighlightOverlay({
   );
 }
 
-function useFloatingGlass(floating: boolean, elevated: boolean, pressed: boolean) {
+function HeaderPillFill({ progress }: { progress: SharedValue<number> }) {
+  const fade = useAnimatedStyle(() => ({ opacity: 1 - progress.get() }));
+  return (
+    <Animated.View pointerEvents="none" style={[rnStyles.edgeOverlay, fade]}>
+      <View style={[styles.surface, styles.inline, styles.fill]} />
+    </Animated.View>
+  );
+}
+
+function usePillBackdrop(floating: boolean, elevated: boolean, pressed: boolean, tone: PillTone) {
   const target = useContext(FloatingFrostTarget);
-  return floating && !elevated && !pressed ? target : null;
+  const progress = useContext(HeaderPillProgress);
+  if (pressed) return null;
+  if (floating && !elevated && target) {
+    return {
+      style: styles.glass,
+      layer: <FrostLayer target={target} surface={tone === "primary" ? "primary" : "pill"} />,
+    };
+  }
+  if (!floating && tone === "raised" && progress) {
+    return { style: styles.transparent, layer: <HeaderPillFill progress={progress} /> };
+  }
+  return null;
 }
 
 /** Solid pill surface backed by `floatingChrome(theme)`, used off iOS and on iOS < 26. */
@@ -48,7 +73,7 @@ export const SolidPillSurface = forwardRef<View, PillSurfaceProps>(function Soli
   ref,
 ) {
   const showPressed = pressed && !disabled;
-  const glass = useFloatingGlass(floating, elevated, showPressed);
+  const backdrop = usePillBackdrop(floating, elevated, showPressed, tone);
   return (
     <View
       ref={ref}
@@ -56,7 +81,7 @@ export const SolidPillSurface = forwardRef<View, PillSurfaceProps>(function Soli
       style={[
         styles.surface,
         tone === "primary" && styles.primary,
-        glass && styles.glass,
+        backdrop?.style,
         elevated && floating && styles.elevated,
         !floating && styles.inline,
         showPressed && (tone === "primary" ? styles.primaryPressed : styles.pressed),
@@ -65,9 +90,7 @@ export const SolidPillSurface = forwardRef<View, PillSurfaceProps>(function Soli
       ]}
       testID={testID}
     >
-      {glass ? (
-        <FrostLayer target={glass} surface={tone === "primary" ? "primary" : "pill"} />
-      ) : null}
+      {backdrop?.layer}
       {pressedOverlayStyle ? (
         <Animated.View pointerEvents="none" style={[rnStyles.edgeOverlay, pressedOverlayStyle]}>
           <View
@@ -111,6 +134,8 @@ const styles = StyleSheet.create((theme) => ({
   surface: {
     ...floatingChrome(theme),
   },
+  transparent: { backgroundColor: "transparent", borderColor: "transparent" },
+  fill: { flex: 1 },
   glass: { backgroundColor: "transparent", borderColor: theme.colors.borderFocus },
   primary: {
     backgroundColor: theme.colors.accent,

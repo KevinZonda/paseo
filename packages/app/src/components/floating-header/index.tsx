@@ -1,13 +1,16 @@
 import { createContext, useContext, useId, type ReactNode } from "react";
 import { View } from "react-native";
+import { useSharedValue } from "react-native-reanimated";
 import { StyleSheet } from "react-native-unistyles";
 import { Portal, PortalHost } from "@gorhom/portal";
 import { WINDOW_OVERLAY_HOST_DATASET } from "@/components/desktop/titlebar-drag-region";
 import { useRetainedPanelActive } from "@/components/retained-panel";
-import { FrostLayer, FrostTarget } from "@/components/ui/frost";
+import { FrostTarget } from "@/components/ui/frost";
 import { useFrostTarget } from "@/components/ui/frost-context";
 import { EdgeFade } from "@/components/ui/edge-fade";
 import { useCenterChromeLayout } from "@/shell-layout/provider";
+import { HeaderIsland } from "./header-island";
+import { HeaderPillProgress, HeaderScrollProgress } from "./island-progress";
 
 const OverlayClearanceContext = createContext(0);
 const OverlayHostContext = createContext<string | null>(null);
@@ -49,6 +52,8 @@ export function FloatingHeaderLayout({
   children,
 }: FloatingHeaderLayoutProps) {
   const target = useFrostTarget(floating);
+  const progress = useSharedValue(0);
+  const island = target ? progress : null;
   const overlayHostName = useId();
   const centerChrome = useCenterChromeLayout();
   const resolvedHeaderHeight = headerHeightProp ?? centerChrome.headerHeight;
@@ -68,14 +73,18 @@ export function FloatingHeaderLayout({
           style={floating && !target ? styles.header : undefined}
           pointerEvents="box-none"
         >
-          {target ? <FrostLayer target={target} surface="header" /> : null}
-          {header}
+          {target ? (
+            <HeaderIsland target={target} progress={progress} headerHeight={resolvedHeaderHeight} />
+          ) : null}
+          <HeaderPillProgress.Provider value={island}>{header}</HeaderPillProgress.Provider>
         </View>
       </View>
       <FrostTarget ref={target ?? undefined} style={styles.content}>
         <OverlayClearanceContext.Provider value={overlayClearance}>
           <OverlayHostContext.Provider value={floating ? overlayHostName : null}>
-            {children(overlayClearance)}
+            <HeaderScrollProgress.Provider value={island}>
+              {children(overlayClearance)}
+            </HeaderScrollProgress.Provider>
           </OverlayHostContext.Provider>
         </OverlayClearanceContext.Provider>
       </FrostTarget>

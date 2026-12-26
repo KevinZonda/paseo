@@ -63,7 +63,6 @@ const styles = StyleSheet.create((theme) => ({
   list: { flex: 1, minHeight: 0 },
   clip: { ...StyleSheet.absoluteFill, overflow: "hidden" },
   fill: { ...StyleSheet.absoluteFill },
-  header: { borderBottomWidth: 1, borderBottomColor: theme.colors.border },
   rim: {
     borderWidth: 1,
     borderColor: hexColorWithAlpha(theme.colors.foreground, 0.09),
@@ -77,11 +76,13 @@ const styles = StyleSheet.create((theme) => ({
   pill: { borderRadius: theme.borderRadius.full },
   primary: { borderRadius: theme.borderRadius.full },
   wash: (surface: FrostLayerProps["surface"], strong: boolean) => {
-    const { accent, surface0, surface2 } = theme.colors;
-    const colors = { primary: accent, header: surface0, composer: surface2, pill: surface2 };
+    const { accent, surface2 } = theme.colors;
     const opacity = strong ? 0.24 : 0.43;
     return {
-      backgroundColor: hexColorWithAlpha(colors[surface], surface === "primary" ? 0.84 : opacity),
+      backgroundColor:
+        surface === "primary"
+          ? hexColorWithAlpha(accent, 0.84)
+          : hexColorWithAlpha(surface2, opacity),
     };
   },
 }));

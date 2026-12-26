@@ -17,5 +17,5 @@ export function useFrostTarget(enabled: boolean) {
 
 export interface FrostLayerProps {
   target: FrostTargetRef;
-  surface: "header" | "composer" | "pill" | "primary";
+  surface: "composer" | "pill" | "primary";
 }
