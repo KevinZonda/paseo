@@ -27,7 +27,7 @@ import {
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { useIsCompactFormFactor } from "@/constants/layout";
 import { useMutation } from "@tanstack/react-query";
-import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import { ScrollIndicator } from "./scroll-indicator";
 import Check from "lucide-react-native/icons/check";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
 import X from "lucide-react-native/icons/x";
@@ -420,12 +420,6 @@ function useTurnCollapseControl(input: {
   return { expandedTurnHostIds, unfoldedCallIds, syncLiveTurn, setTurnExpanded };
 }
 
-// Keep entry/exit animations off on Android due to RN dispatchDraw crashes
-// tracked in react-native-reanimated#8422.
-const shouldDisableEntryExitAnimations = Platform.OS === "android";
-const scrollIndicatorFadeIn = shouldDisableEntryExitAnimations ? undefined : FadeIn.duration(200);
-const scrollIndicatorFadeOut = shouldDisableEntryExitAnimations ? undefined : FadeOut.duration(200);
-
 function ScrollToBottomButton({
   frostTarget,
   nearBottom,
@@ -445,21 +439,24 @@ function ScrollToBottomButton({
     () => [stylesheet.scrollToBottomContainer, { bottom: bottomOffset }],
     [bottomOffset],
   );
-  if (isNearBottom && !isTimelineDetached) return null;
+  const visible = !isNearBottom || isTimelineDetached;
+  if (!visible && Platform.OS !== "android") return null;
+  const button = (
+    <Pressable
+      disabled={!visible}
+      style={[stylesheet.scrollToBottomButton, frostTarget && stylesheet.frostedButton]}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={t("agentStream.scrollToBottom")}
+      testID="scroll-to-bottom-button"
+    >
+      {frostTarget ? <FrostLayer target={frostTarget} surface="pill" /> : null}
+      <ThemedChevronDown size={24} uniProps={primaryColorMapping} />
+    </Pressable>
+  );
   return (
     <View style={containerStyle} dataSet={CHAT_COLUMN_RAIL_DATASET} pointerEvents="box-none">
-      <Animated.View entering={scrollIndicatorFadeIn} exiting={scrollIndicatorFadeOut}>
-        <Pressable
-          style={[stylesheet.scrollToBottomButton, frostTarget && stylesheet.frostedButton]}
-          onPress={onPress}
-          accessibilityRole="button"
-          accessibilityLabel={t("agentStream.scrollToBottom")}
-          testID="scroll-to-bottom-button"
-        >
-          {frostTarget ? <FrostLayer target={frostTarget} surface="pill" /> : null}
-          <ThemedChevronDown size={24} uniProps={primaryColorMapping} />
-        </Pressable>
-      </Animated.View>
+      <ScrollIndicator visible={visible}>{button}</ScrollIndicator>
     </View>
   );
 }

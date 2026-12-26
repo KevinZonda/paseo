@@ -2,6 +2,7 @@ import { memo, useCallback, useMemo, useSyncExternalStore, type MutableRefObject
 import { router, type Href } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
+import { DisclosureContent } from "@/components/ui/control-motion";
 import type { GestureType } from "react-native-gesture-handler";
 import { StyleSheet } from "react-native-unistyles";
 import Plus from "lucide-react-native/icons/plus";
@@ -230,7 +231,7 @@ function TopLevelSectionView({
           onBeforeCreateNavigate={callbacks.onBeforeCreateNavigate}
         />
       ) : null}
-      {wrappedBody}
+      <DisclosureContent expanded={!section.header?.collapsed}>{wrappedBody}</DisclosureContent>
     </>
   );
 
@@ -349,7 +350,7 @@ function GroupSectionView({
           dragHandleProps={dragHandleProps}
         />
       ) : null}
-      {content}
+      <DisclosureContent expanded={!section.header?.collapsed}>{content}</DisclosureContent>
     </View>
   );
 }

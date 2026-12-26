@@ -6,7 +6,8 @@ import {
   trailingRailMargin,
 } from "@/components/sidebar/sidebar-metrics";
 import { useCallback } from "react";
-import { Text, View, type GestureResponderEvent } from "react-native";
+import { DisclosureArrow } from "@/components/ui/control-motion";
+import { Platform, Text, View, type GestureResponderEvent } from "react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { useTranslation } from "react-i18next";
 import Plus from "lucide-react-native/icons/plus";
@@ -98,7 +99,7 @@ export function SidebarInlineChevron({
 }) {
   return (
     <View style={sidebarGroupStyles.inlineChevron} aria-hidden testID={testID}>
-      <DensityIcon icon={chevronIcon(collapsed, opens)} size="xs" color="foregroundExtraMuted" />
+      <FoldIcon collapsed={collapsed} opens={opens} size="xs" color="foregroundExtraMuted" />
     </View>
   );
 }
@@ -125,8 +126,28 @@ export function SidebarGroupChevron({
   if (hidden) return <View style={sidebarGroupStyles.chevron} />;
   return (
     <View style={sidebarGroupStyles.chevron} pointerEvents="none" aria-hidden testID={testID}>
-      <DensityIcon icon={chevronIcon(collapsed, opens)} size="sm" color={color} />
+      <FoldIcon collapsed={collapsed} opens={opens} size="sm" color={color} />
     </View>
+  );
+}
+
+function FoldIcon({
+  collapsed,
+  opens,
+  size,
+  color,
+}: {
+  collapsed: boolean;
+  opens: "down" | "up";
+  size: "xs" | "sm";
+  color: "foreground" | "foregroundMuted" | "foregroundExtraMuted";
+}) {
+  if (Platform.OS !== "android")
+    return <DensityIcon icon={chevronIcon(collapsed, opens)} size={size} color={color} />;
+  return (
+    <DisclosureArrow expanded={!collapsed} up={opens === "up"}>
+      <DensityIcon icon={ChevronRight} size={size} color={color} />
+    </DisclosureArrow>
   );
 }
 

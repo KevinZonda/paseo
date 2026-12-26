@@ -13,6 +13,7 @@ import {
   useComposerFullscreen,
   type ComposerEditingSession,
 } from "@/composer/editing-session";
+import { ActionMotion } from "@/components/ui/control-motion";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { View, Platform, Text, useWindowDimensions, type LayoutChangeEvent } from "react-native";
 import {
@@ -966,15 +967,16 @@ function resolvePrimaryActionSlotContent(
 }
 
 const PrimaryAction = memo(function PrimaryAction({
-  isSend,
+  kind,
   slotContent,
   ...sendButtonProps
 }: {
-  isSend: boolean;
+  kind: PrimaryActionKind;
   slotContent: React.ReactNode;
 } & React.ComponentProps<typeof SendButtonTooltip>) {
-  if (isSend) return <SendButtonTooltip {...sendButtonProps} />;
-  return slotContent;
+  const action = kind === "send" ? <SendButtonTooltip {...sendButtonProps} /> : slotContent;
+  if (Platform.OS !== "android") return action;
+  return <ActionMotion action={kind}>{action}</ActionMotion>;
 });
 interface ToggleRealtimeVoiceContext {
   voice:
@@ -2159,7 +2161,6 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
       [isDictating, isRealtimeVoiceForCurrentAgent, voice?.isMuted, toolbarGlyph, discGlyphSize],
     );
 
-    const isSendPrimaryAction = presentedActionKind === "send";
     const primaryActionSlotContent = resolvePrimaryActionSlotContent(
       presentedActionKind,
       activeActionContent,
@@ -2168,7 +2169,7 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
     const sendButton = useMemo(
       () => (
         <PrimaryAction
-          isSend={isSendPrimaryAction}
+          kind={presentedActionKind}
           slotContent={primaryActionSlotContent}
           shouldShow
           canPressLoadingButton={canPressLoadingButton}
@@ -2189,7 +2190,7 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
         />
       ),
       [
-        isSendPrimaryAction,
+        presentedActionKind,
         primaryActionSlotContent,
         canPressLoadingButton,
         onSubmitLoadingPress,

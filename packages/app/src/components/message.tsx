@@ -15,6 +15,7 @@ import {
 } from "@/components/rewind";
 import { TaskListRow } from "@/components/task-list-row";
 import { Button } from "@/components/ui/button";
+import { DisclosureArrow, DisclosureContent } from "@/components/ui/control-motion";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { useIsCompactFormFactor } from "@/constants/layout";
 import { MESSAGE_TEXT_DATASET } from "@/constants/message-text";
@@ -80,6 +81,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  Platform,
   Pressable,
   StyleProp,
   Text,
@@ -1758,14 +1760,28 @@ function renderExpandableBadgeIcon({
 }
 
 function renderExpandableBadgeIconSlot({
+  canExpand,
   showChevron,
   isExpanded,
   iconNode,
 }: {
+  canExpand: boolean;
   showChevron: boolean;
   isExpanded: boolean;
   iconNode: ReactNode;
 }): ReactNode {
+  if (Platform.OS === "android" && canExpand && iconNode) {
+    return (
+      <DisclosureArrow expanded={isExpanded} closedIcon={iconNode}>
+        <View style={LUCIDE_CHEVRON_NUDGE_LEFT}>
+          <ThemedChevronRightIcon
+            size={DISCLOSURE_CHEVRON_SIZE}
+            uniProps={foregroundColorMapping}
+          />
+        </View>
+      </DisclosureArrow>
+    );
+  }
   if (showChevron) {
     const Chevron = isExpanded ? ThemedChevronDownIcon : ThemedChevronRightIcon;
     return (
@@ -1928,6 +1944,7 @@ export const ExpandableBadge = memo(function ExpandableBadge({
   const ThemedIcon = useMemo(() => (icon ? withUnistyles(icon) : null), [icon]);
   const iconNode = renderExpandableBadgeIcon({ isError, isActive, ThemedIcon });
   const iconSlotNode = renderExpandableBadgeIconSlot({
+    canExpand: isInteractive,
     showChevron: isInteractive && isActive,
     isExpanded,
     iconNode,
@@ -1987,11 +2004,13 @@ export const ExpandableBadge = memo(function ExpandableBadge({
           </Pressable>
         ) : null}
       </View>
-      {detailContent ? (
-        <View ref={detailWrapperRef} style={detailWrapperStyle}>
-          {detailContent}
-        </View>
-      ) : null}
+      <DisclosureContent expanded={isExpanded}>
+        {detailContent ? (
+          <View ref={detailWrapperRef} style={detailWrapperStyle}>
+            {detailContent}
+          </View>
+        ) : null}
+      </DisclosureContent>
     </View>
   );
 }, areExpandableBadgePropsEqual);

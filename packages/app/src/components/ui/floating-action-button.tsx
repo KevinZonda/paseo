@@ -1,7 +1,10 @@
-import { forwardRef, useCallback, useMemo, useState, type ReactNode } from "react";
+import { forwardRef, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { Text, View, type StyleProp, type ViewStyle } from "react-native";
 import type { LucideIcon } from "lucide-react-native";
 import { StyleSheet } from "react-native-unistyles";
+import { HeaderPillProgress } from "@/components/floating-header/island-progress";
+import { FloatingFrostTarget } from "./frost-context";
+import { PressMotion } from "./control-motion";
 import { PressHighlight } from "@/components/ui/press-highlight";
 import {
   IconButtonChromeOrientationProvider,
@@ -125,16 +128,23 @@ export function FloatingCapsule({
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }) {
+  const target = useContext(FloatingFrostTarget);
+  const header = useContext(HeaderPillProgress);
   const capsuleStyle = useMemo(
     () => [orientation === "vertical" ? styles.verticalCapsule : styles.capsule, style],
     [orientation, style],
   );
-  return (
+  const capsule = (
     <PillSurface floating={floating} style={capsuleStyle} testID={testID}>
       <IconButtonChromeOrientationProvider value={orientation}>
         {children}
       </IconButtonChromeOrientationProvider>
     </PillSurface>
+  );
+  return (floating ? target : header) ? (
+    <PressMotion scale={0.972}>{capsule}</PressMotion>
+  ) : (
+    capsule
   );
 }
 

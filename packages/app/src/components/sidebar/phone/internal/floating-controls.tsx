@@ -16,6 +16,7 @@ import {
   floatingBarClearance,
   floatingBarTop,
 } from "@/components/ui/floating-bar";
+import { PressMotion } from "@/components/ui/control-motion";
 import { FloatingCapsule } from "@/components/ui/floating-action-button";
 import { FLOATING_CONTROL_SIZE } from "@/components/ui/floating-control";
 import {
@@ -220,7 +221,7 @@ export const PhoneFloatingControls = memo(function PhoneFloatingControls({
             </FloatingCapsule>
           </Animated.View>
           <View style={styles.spacer} pointerEvents="none" />
-          {plusButton}
+          <PressMotion>{plusButton}</PressMotion>
         </FloatingBarRow>
       </FloatingBar>
     ),
