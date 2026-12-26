@@ -11,7 +11,7 @@ import { FrostPreference, supportsFrost, type FrostLayerProps } from "./frost-co
 // Keep the target mounted across preference changes so lists and text editors retain state.
 export const FrostTarget = supportsFrost ? BlurTargetView : View;
 
-export function SidebarFrostTarget({
+export function ListFrostTarget({
   children,
   target,
 }: ViewProps & { target: FrostLayerProps["target"] | null }) {

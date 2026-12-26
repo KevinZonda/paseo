@@ -7,7 +7,7 @@ export function FrostLayer(_props: FrostLayerProps) {
   return null;
 }
 
-export function SidebarFrostTarget({
+export function ListFrostTarget({
   children,
 }: ViewProps & { target: FrostLayerProps["target"] | null }) {
   return children;

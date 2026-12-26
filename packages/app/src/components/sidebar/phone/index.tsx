@@ -15,7 +15,7 @@ import {
 import { leadingLineGap, sidebarMetrics } from "@/components/sidebar/sidebar-metrics";
 import { SidebarSectionRule } from "@/components/sidebar/sidebar-section-header";
 import { iconSizeFor } from "@/components/ui/control-geometry";
-import { SidebarFrostTarget } from "@/components/ui/frost";
+import { ListFrostTarget } from "@/components/ui/frost";
 import { FloatingFrostTarget, useFrostTarget } from "@/components/ui/frost-context";
 import { FloatingCapsule } from "@/components/ui/floating-action-button";
 import { FLOATING_CONTROL_SIZE, FLOATING_RAIL } from "@/components/ui/floating-control";
@@ -160,7 +160,7 @@ export const PhoneSidebarChrome = memo(function PhoneSidebarChrome({
   return (
     <UsageSidebarRoot>
       <SidebarListBottomInsetsProvider insets={bottomInsets}>
-        <SidebarFrostTarget target={target}>{children(listTop)}</SidebarFrostTarget>
+        <ListFrostTarget target={target}>{children(listTop)}</ListFrostTarget>
       </SidebarListBottomInsetsProvider>
       <FloatingFrostTarget.Provider value={target}>{controls}</FloatingFrostTarget.Provider>
     </UsageSidebarRoot>

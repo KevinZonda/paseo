@@ -113,6 +113,8 @@ import {
 } from "./bottom-anchor-controller";
 import { createAssistantImageOccurrenceKey } from "@/assistant-image/acquisition-cache";
 import { MarkdownOccurrenceContext } from "@/components/markdown/occurrence-context";
+import { FrostLayer, ListFrostTarget } from "@/components/ui/frost";
+import { useFrostTarget, type FrostTargetRef } from "@/components/ui/frost-context";
 import { AssistantSelectionCopySurface } from "@/assistant-selection-copy/surface";
 import { AssistantFileLinkResolverProvider, createInlinePathOpener } from "@/assistant-file-links";
 import { useOpenOutsideWorkspaceFolder } from "@/workspace/open-in-file-manager/outside-folder";
@@ -425,11 +427,13 @@ const scrollIndicatorFadeIn = shouldDisableEntryExitAnimations ? undefined : Fad
 const scrollIndicatorFadeOut = shouldDisableEntryExitAnimations ? undefined : FadeOut.duration(200);
 
 function ScrollToBottomButton({
+  frostTarget,
   nearBottom,
   isTimelineDetached,
   bottomOffset,
   onPress,
 }: {
+  frostTarget: FrostTargetRef | null;
   nearBottom: NearBottom;
   isTimelineDetached: boolean;
   bottomOffset: number;
@@ -446,12 +450,13 @@ function ScrollToBottomButton({
     <View style={containerStyle} dataSet={CHAT_COLUMN_RAIL_DATASET} pointerEvents="box-none">
       <Animated.View entering={scrollIndicatorFadeIn} exiting={scrollIndicatorFadeOut}>
         <Pressable
-          style={stylesheet.scrollToBottomButton}
+          style={[stylesheet.scrollToBottomButton, frostTarget && stylesheet.frostedButton]}
           onPress={onPress}
           accessibilityRole="button"
           accessibilityLabel={t("agentStream.scrollToBottom")}
           testID="scroll-to-bottom-button"
         >
+          {frostTarget ? <FrostLayer target={frostTarget} surface="pill" /> : null}
           <ThemedChevronDown size={24} uniProps={primaryColorMapping} />
         </Pressable>
       </Animated.View>
@@ -525,6 +530,7 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
       [isMobile],
     );
     const nearBottom = useNearBottom(agentId);
+    const scrollButtonTarget = useFrostTarget(true);
     const [expandedInlineToolCallIds, setExpandedInlineToolCallIds] = useState<Set<string>>(
       new Set(),
     );
@@ -1371,6 +1377,47 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
       () => [...effectiveStreamItems, ...(effectiveStreamHead ?? [])],
       [effectiveStreamItems, effectiveStreamHead],
     );
+    // Include the chat backdrop so transparent gaps blur to the theme color, not black.
+    // Keep the floating button outside its own blur target.
+    const messageList = (
+      <ListFrostTarget target={scrollButtonTarget}>
+        {streamRenderStrategy.render({
+          readingRowReplacements: presentation.readingRowReplacements,
+          agentId,
+          segments: renderModel.segments,
+          historyRowRevision,
+          liveHeadRowRevision: expandedToolCallGroups,
+          boundary,
+          renderers,
+          listEmptyComponent,
+          pluginFooters,
+          viewportRef,
+          routeBottomAnchorRequest,
+          isAuthoritativeHistoryReady,
+          isInitialHistoryLoading,
+          revealInitialHistory,
+          suppressInitialHide,
+          onInitialHistoryVisibilityChange,
+          onNearBottomChange: nearBottom.set,
+          onReadingPositionChange: handleReadingPositionChange,
+          onNearHistoryStart: loadOlder,
+          isLoadingOlderHistory: isLoadingOlder,
+          hasOlderHistory: hasOlder,
+          isLocalHistoryReveal: hasLocalHistory,
+          canAutoLoadOlderHistory,
+          olderHistoryProgressKey: progressKey,
+          scrollEnabled: streamScrollEnabled,
+          listStyle: scrollButtonTarget ? stylesheet.container : stylesheet.list,
+          baseListContentContainerStyle: isMobile
+            ? stylesheet.listContentContainerCompact
+            : stylesheet.listContentContainerWide,
+          forwardListContentContainerStyle: stylesheet.forwardListContentContainer,
+          contentMaxWidth,
+          outlineInset,
+          bottomOverlayInset,
+        })}
+      </ListFrostTarget>
+    );
     return (
       <PluginMarkdownSurface
         serverId={resolvedServerId}
@@ -1391,41 +1438,7 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
               <MessageOuterSpacingProvider disableOuterSpacing>
                 <ToolCallExpansionContext.Provider value={toolCallExpansion}>
                   <UserMessageExpansionContext.Provider value={userMessageExpansion}>
-                    {streamRenderStrategy.render({
-                      readingRowReplacements: presentation.readingRowReplacements,
-                      agentId,
-                      segments: renderModel.segments,
-                      historyRowRevision,
-                      liveHeadRowRevision: expandedToolCallGroups,
-                      boundary,
-                      renderers,
-                      listEmptyComponent,
-                      pluginFooters,
-                      viewportRef,
-                      routeBottomAnchorRequest,
-                      isAuthoritativeHistoryReady,
-                      isInitialHistoryLoading,
-                      revealInitialHistory,
-                      suppressInitialHide,
-                      onInitialHistoryVisibilityChange,
-                      onNearBottomChange: nearBottom.set,
-                      onReadingPositionChange: handleReadingPositionChange,
-                      onNearHistoryStart: loadOlder,
-                      isLoadingOlderHistory: isLoadingOlder,
-                      hasOlderHistory: hasOlder,
-                      isLocalHistoryReveal: hasLocalHistory,
-                      canAutoLoadOlderHistory,
-                      olderHistoryProgressKey: progressKey,
-                      scrollEnabled: streamScrollEnabled,
-                      listStyle: stylesheet.list,
-                      baseListContentContainerStyle: isMobile
-                        ? stylesheet.listContentContainerCompact
-                        : stylesheet.listContentContainerWide,
-                      forwardListContentContainerStyle: stylesheet.forwardListContentContainer,
-                      contentMaxWidth,
-                      outlineInset,
-                      bottomOverlayInset,
-                    })}
+                    {messageList}
                   </UserMessageExpansionContext.Provider>
                 </ToolCallExpansionContext.Provider>
               </MessageOuterSpacingProvider>
@@ -1437,6 +1450,7 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
                 />
               ) : null}
               <ScrollToBottomButton
+                frostTarget={scrollButtonTarget}
                 nearBottom={nearBottom}
                 isTimelineDetached={isTimelineDetached}
                 bottomOffset={scrollToBottomOffset}
@@ -2033,6 +2047,11 @@ const stylesheet = StyleSheet.create((theme) => ({
     left: 0,
     right: 0,
     alignItems: "center",
+  },
+  frostedButton: {
+    backgroundColor: "transparent",
+    borderWidth: 1,
+    borderColor: theme.colors.borderFocus,
   },
   scrollToBottomButton: {
     width: 48,

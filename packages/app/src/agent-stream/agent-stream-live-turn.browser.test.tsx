@@ -33,6 +33,7 @@ import { useSessionStore } from "@/stores/session-store";
 import { APP_SETTINGS_QUERY_KEY } from "@/hooks/use-settings/storage";
 import { DEFAULT_APP_SETTINGS, type ChatDisplay } from "@/hooks/use-settings";
 import { HostRuntimeStoreProvider, type HostRuntimeStore } from "@/runtime/host-runtime";
+import { FrostPreference } from "@/components/ui/frost-context";
 import { connectHostRuntime, createConnectedHostClient } from "@/test/connected-host";
 import { releasable } from "@/test/releasable";
 
@@ -519,7 +520,14 @@ describe("AgentStreamView completed turn collapse with a scrolled reader", () =>
     return { prompt, calls, finalReply };
   }
 
-  function renderStream(props: AgentStreamViewProps) {
+  function renderStream(props: AgentStreamViewProps, glass: "off" | "soft" = "off") {
+    const stream = (
+      <View style={SCROLLABLE_FRAME_STYLE}>
+        <FrostPreference.Provider value={glass}>
+          <AgentStreamView {...props} />
+        </FrostPreference.Provider>
+      </View>
+    );
     const focus = createPaneFocusContextValue({ isWorkspaceFocused: true, isPaneFocused: true });
     act(() =>
       root.render(
@@ -528,9 +536,7 @@ describe("AgentStreamView completed turn collapse with a scrolled reader", () =>
             <CoreRegistriesProvider>
               <ToastApiProvider api={noopToast}>
                 <PaneFocusProvider value={focus}>
-                  <View style={SCROLLABLE_FRAME_STYLE}>
-                    <AgentStreamView {...props} />
-                  </View>
+                  {stream}
                   <FloatingPanelPortalHost />
                 </PaneFocusProvider>
               </ToastApiProvider>
@@ -594,6 +600,27 @@ describe("AgentStreamView completed turn collapse with a scrolled reader", () =>
   }
 
   const SHELL_COMMAND = "gh pr merge 13145";
+
+  it("keeps the reading position when glass changes and jumps to the tail on press", async () => {
+    const props = baseProps("agent-glass-scroll", historyTurns(12), [], false);
+    mountScrollable(props);
+    await nextFrames();
+    const scroll = chatScroll();
+    scrollUpBy(scroll, 400);
+    await nextFrames();
+    const position = scroll.scrollTop;
+    renderStream(props, "soft");
+    await nextFrames();
+    expect(chatScroll()).toBe(scroll);
+    expect(scroll.scrollTop).toBe(position);
+    const button = container.querySelector<HTMLElement>('[data-testid="scroll-to-bottom-button"]');
+    expect(button).not.toBeNull();
+    act(() => button!.click());
+    await vi.waitFor(() => {
+      expect(distanceFromBottom(scroll)).toBeLessThanOrEqual(1);
+      expect(container.querySelector('[data-testid="scroll-to-bottom-button"]')).toBeNull();
+    });
+  });
 
   it("collapses the finished turn after the reader scrolled up 100px during the live turn", async () => {
     const history = historyTurns(12);
