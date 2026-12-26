@@ -42,6 +42,8 @@ import {
   type WorkingDiffMode,
 } from "@/git/diff-document";
 import { ChangedFilesTree } from "@/git/changed-files-tree";
+import { ListFrostTarget } from "@/components/ui/frost";
+import { FloatingFrostTarget, useFrostTarget } from "@/components/ui/frost-context";
 import { JUMP_TO_FILE_CLEARANCE, JumpToFile } from "@/git/jump-to-file";
 import {
   selectPrHintFromStatus,
@@ -1875,6 +1877,9 @@ export function ChangesSurface({
     isDiffLoading,
   });
   const showJumpToFile = jumpToFileInset > 0;
+  const actionTarget = useFrostTarget(
+    isMobile && isActive && (showJumpToFile || reviewFeedback.clearance > 0),
+  );
   const selectedDiffStat = useMemo(
     () => computeSelectedDiffStat(files, isDiffLoading),
     [files, isDiffLoading],
@@ -1918,41 +1923,45 @@ export function ChangesSurface({
 
   const diffContent: ReactElement = (
     <View style={styles.diffContainer}>
-      <DiffBodyContent
-        active={isActive}
-        isStatusLoading={isStatusLoading}
-        statusErrorMessage={statusErrorMessage}
-        notGit={notGit}
-        isDiffLoading={isDiffLoading}
-        diffErrorMessage={diffErrorMessage}
-        diffTooLarge={diffTooLarge}
-        hasChanges={hasChanges}
-        emptyMessage={emptyMessage}
-        emptyAction={emptyAction}
-        loadingLabel={t("common.loading")}
-        checkingRepositoryLabel={t("workspace.git.diff.checkingRepository")}
-        notRepositoryLabel={t("workspace.git.diff.notRepository")}
-      >
-        <DiffDocument
-          files={files}
-          scrollStateRef={diffScrollStateRef}
-          contentInsetBottom={floatingActionsClearance(
-            [jumpToFileInset, reviewFeedback.clearance],
-            bottomInset,
-          )}
-          collapseState={collapseState}
-          displayPreferences={sharedDisplayPreferences}
-          mode={workingMode}
+      <ListFrostTarget target={actionTarget}>
+        <DiffBodyContent
+          active={isActive}
+          isStatusLoading={isStatusLoading}
+          statusErrorMessage={statusErrorMessage}
+          notGit={notGit}
+          isDiffLoading={isDiffLoading}
+          diffErrorMessage={diffErrorMessage}
+          diffTooLarge={diffTooLarge}
+          hasChanges={hasChanges}
+          emptyMessage={emptyMessage}
+          emptyAction={emptyAction}
+          loadingLabel={t("common.loading")}
+          checkingRepositoryLabel={t("workspace.git.diff.checkingRepository")}
+          notRepositoryLabel={t("workspace.git.diff.notRepository")}
+        >
+          <DiffDocument
+            files={files}
+            scrollStateRef={diffScrollStateRef}
+            contentInsetBottom={floatingActionsClearance(
+              [jumpToFileInset, reviewFeedback.clearance],
+              bottomInset,
+            )}
+            collapseState={collapseState}
+            displayPreferences={sharedDisplayPreferences}
+            mode={workingMode}
+          />
+        </DiffBodyContent>
+      </ListFrostTarget>
+      <FloatingFrostTarget.Provider value={actionTarget}>
+        <ReviewFeedbackAction
+          bottomOffset={jumpToFileInset}
+          enabled={isActive}
+          hasDiff={presentation !== "tree"}
+          model={reviewFeedback.model}
+          state={reviewFeedback.state}
+          workspace={workspace}
         />
-      </DiffBodyContent>
-      <ReviewFeedbackAction
-        bottomOffset={jumpToFileInset}
-        enabled={isActive}
-        hasDiff={presentation !== "tree"}
-        model={reviewFeedback.model}
-        state={reviewFeedback.state}
-        workspace={workspace}
-      />
+      </FloatingFrostTarget.Provider>
     </View>
   );
   const bodyContent = (
@@ -2092,7 +2101,9 @@ export function ChangesSurface({
       <View style={styles.diffContainer}>
         {bodyContent}
         {showJumpToFile ? (
-          <JumpToFile files={files} mode={workingMode} onSelectFile={handleSelectTreeFile} />
+          <FloatingFrostTarget.Provider value={actionTarget}>
+            <JumpToFile files={files} mode={workingMode} onSelectFile={handleSelectTreeFile} />
+          </FloatingFrostTarget.Provider>
         ) : null}
       </View>
 

@@ -18,6 +18,9 @@ export function ListFrostTarget({
   if (!supportsFrost) return children;
   return (
     <BlurTargetView ref={target ?? undefined} style={styles.list}>
+      {/* Android clears transparent list pixels with the activity's launch background.
+          Draw the current page color inside the blur target so theme switches update it too. */}
+      {target ? <View pointerEvents="none" style={styles.page} /> : null}
       {children}
     </BlurTargetView>
   );
@@ -29,6 +32,7 @@ const tint = (theme: Theme) => ({ tint: theme.colorScheme });
 /** Clip just the backdrop. Focus rings, press overlays and the editor stay outside the clip. */
 export function FrostLayer({ target, surface }: FrostLayerProps) {
   const preference = useContext(FrostPreference);
+  const wash = preference === "strong" ? styles.strongWash : styles.softWash;
   // The header occurs before its sibling target. Expo reads the target ref once on mount.
   const [ready, setReady] = useState(false);
   useLayoutEffect(() => {
@@ -49,7 +53,7 @@ export function FrostLayer({ target, surface }: FrostLayerProps) {
         style={[
           styles.fill,
           surface === "composer" && styles.rim,
-          styles.wash(surface, preference === "strong"),
+          surface === "primary" ? styles.accentWash : wash,
         ]}
       />
     </View>
@@ -61,6 +65,7 @@ const composerRadius =
 
 const styles = StyleSheet.create((theme) => ({
   list: { flex: 1, minHeight: 0 },
+  page: { ...StyleSheet.absoluteFill, backgroundColor: theme.colors.surface0 },
   clip: { ...StyleSheet.absoluteFill, overflow: "hidden" },
   fill: { ...StyleSheet.absoluteFill },
   rim: {
@@ -75,14 +80,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   pill: { borderRadius: theme.borderRadius.full },
   primary: { borderRadius: theme.borderRadius.full },
-  wash: (surface: FrostLayerProps["surface"], strong: boolean) => {
-    const { accent, surface2 } = theme.colors;
-    const opacity = strong ? 0.24 : 0.43;
-    return {
-      backgroundColor:
-        surface === "primary"
-          ? hexColorWithAlpha(accent, 0.84)
-          : hexColorWithAlpha(surface2, opacity),
-    };
-  },
+  accentWash: { backgroundColor: hexColorWithAlpha(theme.colors.accent, 0.84) },
+  softWash: { backgroundColor: hexColorWithAlpha(theme.colors.surface2, 0.43) },
+  strongWash: { backgroundColor: hexColorWithAlpha(theme.colors.surface2, 0.24) },
 }));

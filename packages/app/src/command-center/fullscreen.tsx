@@ -11,6 +11,8 @@ import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { StyleSheet } from "react-native-unistyles";
 import { FloatingBar, floatingBarClearance } from "@/components/ui/floating-bar";
 import { FLOATING_CONTROL_SIZE, FLOATING_GAP } from "@/components/ui/floating-control";
+import { ListFrostTarget } from "@/components/ui/frost";
+import { FloatingFrostTarget, useFrostTarget } from "@/components/ui/frost-context";
 import { ToolbarChrome } from "@/components/ui/toolbar-chrome";
 import { HEADER_INNER_HEIGHT_MOBILE } from "@/constants/layout";
 import { useStableEvent } from "@/hooks/use-stable-event";
@@ -69,6 +71,7 @@ export function CommandCenterFullscreen({
 }) {
   const { paddingStyle, contentInsets } = useContentAreaFrameInsets();
   const insets = contentInsets;
+  const target = useFrostTarget(true);
   const frameStyle = useMemo(
     () => [styles.frame(insets.top), paddingStyle],
     [insets.top, paddingStyle],
@@ -103,20 +106,22 @@ export function CommandCenterFullscreen({
         </ToolbarChrome>
         <View style={styles.results}>
           <KeyboardTranslateView style={LIFTED_STYLE}>
-            {children({
-              nearEndClearance: floatingBarClearance(
-                insets.bottom,
-                FLOATING_CONTROL_SIZE,
-                CLEARANCE_ABOVE_BAR,
-              ),
-              list: {
-                ListFooterComponent: FAR_END,
-                keyboardDismissMode: keyboardDismiss.keyboardDismissMode,
-                onScroll,
-                onScrollBeginDrag,
-                onScrollEndDrag: keyboardDismiss.onScrollEndDrag,
-              },
-            })}
+            <ListFrostTarget target={target}>
+              {children({
+                nearEndClearance: floatingBarClearance(
+                  insets.bottom,
+                  FLOATING_CONTROL_SIZE,
+                  CLEARANCE_ABOVE_BAR,
+                ),
+                list: {
+                  ListFooterComponent: FAR_END,
+                  keyboardDismissMode: keyboardDismiss.keyboardDismissMode,
+                  onScroll,
+                  onScrollBeginDrag,
+                  onScrollEndDrag: keyboardDismiss.onScrollEndDrag,
+                },
+              })}
+            </ListFrostTarget>
             <FloatingBar
               bottomInset={insets.bottom}
               contentHeight={FLOATING_CONTROL_SIZE}
@@ -124,7 +129,7 @@ export function CommandCenterFullscreen({
               backdrop="surface0"
               testID="command-center-bar"
             >
-              {fieldRow}
+              <FloatingFrostTarget.Provider value={target}>{fieldRow}</FloatingFrostTarget.Provider>
             </FloatingBar>
           </KeyboardTranslateView>
         </View>

@@ -2,7 +2,7 @@ import { fireEvent, waitFor } from "@testing-library/react";
 import X from "lucide-react-native/icons/x";
 import React, { act, forwardRef } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { UnistylesRuntime } from "react-native-unistyles";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { darkPureBlackTheme, darkTheme, lightTheme } from "@/styles/theme";
@@ -12,6 +12,7 @@ import {
   FLOATING_CONTROL_SIZE,
   FLOATING_GAP,
 } from "./floating-control";
+import { FrostPreference } from "./frost-context";
 import { getPillMaterial, PillGroup, PillSurface } from "./pill-surface";
 import {
   createGlassPillSurface,
@@ -144,6 +145,46 @@ describe("default PillSurface and PillGroup (non-iOS)", () => {
       getComputedStyle(raised).backgroundColor,
     );
     expect(getComputedStyle(disabled).opacity).toBe("0.5");
+  });
+
+  it("keeps controls mounted and individually tappable when switching the Android glass effect", () => {
+    const onPress = vi.fn();
+    const render = (value: "off" | "soft" | "strong") =>
+      act(() =>
+        root.render(
+          <FrostPreference.Provider value={value}>
+            <PillSurface floating={false} testID="host-switcher">
+              <Text>Hosts</Text>
+            </PillSurface>
+            <PillSurface testID="actions">
+              <Pressable testID="search-action" onPress={onPress}>
+                <Text>Search</Text>
+              </Pressable>
+              <Text>Settings</Text>
+            </PillSurface>
+          </FrostPreference.Provider>,
+        ),
+      );
+
+    render("off");
+    const search = host.querySelector<HTMLElement>('[data-testid="search-action"]')!;
+    const actions = host.querySelector<HTMLElement>('[data-testid="actions"]')!;
+    const hosts = host.querySelector<HTMLElement>('[data-testid="host-switcher"]')!;
+    const resting = getComputedStyle(actions).backgroundColor;
+    search.focus();
+    render("soft");
+    for (const pill of [actions, hosts]) {
+      expect(getComputedStyle(pill).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+      expect(getComputedStyle(pill.firstElementChild!).pointerEvents).toBe("none");
+    }
+    expect(document.activeElement).toBe(search);
+    fireEvent.click(search);
+    expect(onPress).toHaveBeenCalledTimes(1);
+    render("strong");
+    expect(document.activeElement).toBe(search);
+    render("off");
+    expect(document.activeElement).toBe(search);
+    expect(getComputedStyle(actions).backgroundColor).toBe(resting);
   });
 
   it("updates a mounted FloatingButton pill surface fill on press-in and restores it on press-out", async () => {

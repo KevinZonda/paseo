@@ -1,4 +1,12 @@
-import { forwardRef, useCallback, useEffect, useMemo, useRef, type ReactNode } from "react";
+import {
+  forwardRef,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  type ReactNode,
+} from "react";
 import {
   Pressable,
   View,
@@ -18,6 +26,9 @@ import {
   FLOATING_CONTROL_SIZE,
   floatingChrome,
 } from "@/components/ui/floating-control";
+import { roundButtonContent } from "./control-motion";
+import { FrostPreference, FloatingFrostTarget } from "./frost-context";
+import { IslandBackdrop, useIslandLight } from "./island-backdrop";
 import { iconButtonChromeGlyphSize } from "@/components/ui/icon-button-chrome";
 
 const ThemedSearch = withUnistyles(Search);
@@ -121,20 +132,27 @@ export const SearchField = forwardRef<EditingTextInputHandle, SearchFieldProps>(
 
     const isCompact = useIsCompactFormFactor();
     const card = variant === "card";
+    const frost = useContext(FrostPreference);
+    const glass = variant === "floating" && frost !== "off";
+    const target = useContext(FloatingFrostTarget);
+    const { ref: light, illuminate } = useIslandLight();
     const leading = useMemo(() => {
       if (variant === "floating") {
         return (
-          <View style={styles.floatingLeadingSlot}>
-            <ThemedSearch
-              size={iconButtonChromeGlyphSize("floating", isCompact)}
-              uniProps={mutedColorMapping}
-            />
-          </View>
+          <>
+            {glass ? <IslandBackdrop ref={light} target={target} /> : null}
+            <View style={styles.floatingLeadingSlot}>
+              <ThemedSearch
+                size={iconButtonChromeGlyphSize("floating", isCompact)}
+                uniProps={mutedColorMapping}
+              />
+            </View>
+          </>
         );
       }
       const icon = <ThemedSearch size={ICON_SIZE.sm} uniProps={mutedColorMapping} />;
       return variant === "card" ? <View style={styles.leadingSlot}>{icon}</View> : icon;
-    }, [isCompact, variant]);
+    }, [glass, isCompact, light, target, variant]);
     const trailingContent = useMemo(() => {
       if (variant !== "floating") return trailing;
       return (
@@ -156,8 +174,9 @@ export const SearchField = forwardRef<EditingTextInputHandle, SearchFieldProps>(
         card && styles.fieldCard,
         card && (isCompact ? styles.fieldCardCompact : styles.fieldCardWide),
         variant === "floating" && styles.fieldFloating,
+        glass && styles.glass,
       ],
-      [card, fullWidth, isCompact, variant],
+      [card, fullWidth, glass, isCompact, variant],
     );
 
     return (
@@ -167,6 +186,7 @@ export const SearchField = forwardRef<EditingTextInputHandle, SearchFieldProps>(
         size={size}
         initialValue={value}
         onChangeText={onChangeText}
+        onFocus={glass ? illuminate : undefined}
         placeholder={placeholder}
         accessibilityLabel={accessibilityLabel ?? placeholder}
         autoCapitalize="none"
@@ -215,14 +235,16 @@ function FloatingClearSlot({
       testID={testID}
       style={styles.floatingTrailingSlot}
     >
-      <View style={styles.floatingClearDisc}>
-        <ThemedX
-          size={FLOATING_CLEAR_GLYPH_SIZE}
-          strokeWidth={FLOATING_CLEAR_GLYPH_STROKE}
-          absoluteStrokeWidth
-          uniProps={floatingFillColorMapping}
-        />
-      </View>
+      {roundButtonContent(
+        <View style={styles.floatingClearDisc}>
+          <ThemedX
+            size={FLOATING_CLEAR_GLYPH_SIZE}
+            strokeWidth={FLOATING_CLEAR_GLYPH_STROKE}
+            absoluteStrokeWidth
+            uniProps={floatingFillColorMapping}
+          />
+        </View>,
+      )}
     </Pressable>
   );
 }
@@ -250,6 +272,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   // Drawn after the focus state, so the chrome stays the floating chrome's while typing: no focus
   // ring, and the hairline keeps its colour.
+  glass: { backgroundColor: "transparent", borderColor: "transparent" },
   fieldFloating: {
     ...floatingChrome(theme),
     outlineWidth: 0,

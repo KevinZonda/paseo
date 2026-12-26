@@ -2,7 +2,7 @@ import { StyleSheet } from "react-native";
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 import { EdgeFade } from "@/components/ui/edge-fade";
 import { FLOATING_RAIL } from "@/components/ui/floating-control";
-import { FrostLayer } from "@/components/ui/frost";
+import { IslandBackdrop } from "@/components/ui/island-backdrop";
 import type { FrostTargetRef } from "@/components/ui/frost-context";
 import { compactHeaderInnerHeight } from "@/constants/layout";
 import { useViewportSnapshot } from "@/shell-layout/viewport-context";
@@ -36,11 +36,8 @@ export function HeaderIsland({ target, progress, headerHeight }: HeaderIslandPro
         backdrop="surface0"
         style={[styles.status, { height: fadeHeight }]}
       />
-      <Animated.View
-        pointerEvents="none"
-        style={[styles.island, { height, borderRadius: height / 2 }, shape]}
-      >
-        <FrostLayer target={target} surface="pill" />
+      <Animated.View pointerEvents="none" style={[styles.island, { height }, shape]}>
+        <IslandBackdrop target={target} outset={false} />
       </Animated.View>
     </>
   );
@@ -51,10 +48,5 @@ const styles = StyleSheet.create({
   island: {
     position: "absolute",
     bottom: -2,
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: "rgba(128,128,128,0.22)",
-    borderTopColor: "rgba(255,255,255,0.23)",
-    boxShadow: "0 3px 12px rgba(0,0,0,0.12)",
   },
 });
