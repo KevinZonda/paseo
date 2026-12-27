@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import {
   Platform,
   StyleSheet as RNStyleSheet,
@@ -54,6 +54,11 @@ function TouchMotion({ children, scale = 0.94 }: { children: ReactNode; scale?: 
 
 type ButtonState = PressableStateCallbackType & { open?: boolean };
 export type ButtonContent = ReactNode | ((state: ButtonState) => ReactNode);
+
+// RoundButtonFace owns the pressed fill on Android.
+export function roundButtonPressed(pressed: boolean | undefined) {
+  return Platform.OS !== "android" && Boolean(pressed);
+}
 
 // Keep the Pressable, its hit slop and any menu anchor stationary. Pressability owns
 // cancellation, disabled state and the minimum press duration for quick taps.
@@ -115,6 +120,14 @@ const roundFill = StyleSheet.create((theme) => ({
       theme.colorScheme === "dark" ? "rgba(255,255,255,0.28)" : "rgba(255,255,255,0.9)",
   },
 }));
+
+export function useActionMotion(action: string, button: ReactNode) {
+  return useMemo(
+    () =>
+      Platform.OS === "android" ? <ActionMotion action={action}>{button}</ActionMotion> : button,
+    [action, button],
+  );
+}
 
 // Keep a single action and accessibility node, even during rapid voice/send/stop changes.
 export function ActionMotion({ children, action }: { children: ReactNode; action: string }) {

@@ -27,9 +27,8 @@ import {
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { useIsCompactFormFactor } from "@/constants/layout";
 import { useMutation } from "@tanstack/react-query";
-import { ScrollIndicator } from "./scroll-indicator";
+import { ScrollToBottomButton } from "./scroll-to-bottom-button";
 import Check from "lucide-react-native/icons/check";
-import ChevronDown from "lucide-react-native/icons/chevron-down";
 import X from "lucide-react-native/icons/x";
 import {
   AssistantMessage,
@@ -89,12 +88,16 @@ import { TurnSummaryLine } from "./turn-collapse/summary-line";
 import { type AgentStreamRenderModel, buildAgentStreamRenderModel } from "./model";
 import { resolveStreamRenderStrategy } from "./strategy-resolver";
 import { getInitialEndPinMode } from "./native-end-pin";
-import { type StreamSegmentRenderers, type StreamViewportHandle } from "./strategy";
+import {
+  type StreamRenderInput,
+  type StreamSegmentRenderers,
+  type StreamViewportHandle,
+} from "./strategy";
 import { renderStreamRow, type RenderStreamItem } from "./stream-row";
-import { type NearBottom, useIsNearBottom, useNearBottom } from "./near-bottom";
+import { useNearBottom } from "./near-bottom";
 import { ChatOutlineRail } from "@/agent-stream/chat-outline/rail";
 import { useChatOutline } from "@/agent-stream/chat-outline/use-chat-outline";
-import { CHAT_COLUMN_RAIL_DATASET, useChatOutlineRail } from "@/chat-rail";
+import { useChatOutlineRail } from "@/chat-rail";
 import { getHostRuntimeStore } from "@/runtime/host-runtime";
 import { planTimelineTailFetch } from "@/timeline/timeline-sync-plan";
 import {
@@ -113,8 +116,8 @@ import {
 } from "./bottom-anchor-controller";
 import { createAssistantImageOccurrenceKey } from "@/assistant-image/acquisition-cache";
 import { MarkdownOccurrenceContext } from "@/components/markdown/occurrence-context";
-import { FrostLayer, ListFrostTarget } from "@/components/ui/frost";
-import { useFrostTarget, type FrostTargetRef } from "@/components/ui/frost-context";
+import { ListFrostTarget } from "@/components/ui/frost";
+import { useFrostTarget } from "@/components/ui/frost-context";
 import { AssistantSelectionCopySurface } from "@/assistant-selection-copy/surface";
 import { AssistantFileLinkResolverProvider, createInlinePathOpener } from "@/assistant-file-links";
 import { useOpenOutsideWorkspaceFolder } from "@/workspace/open-in-file-manager/outside-folder";
@@ -418,47 +421,6 @@ function useTurnCollapseControl(input: {
   }, []);
 
   return { expandedTurnHostIds, unfoldedCallIds, syncLiveTurn, setTurnExpanded };
-}
-
-function ScrollToBottomButton({
-  frostTarget,
-  nearBottom,
-  isTimelineDetached,
-  bottomOffset,
-  onPress,
-}: {
-  frostTarget: FrostTargetRef | null;
-  nearBottom: NearBottom;
-  isTimelineDetached: boolean;
-  bottomOffset: number;
-  onPress: () => void;
-}) {
-  const { t } = useTranslation();
-  const isNearBottom = useIsNearBottom(nearBottom);
-  const containerStyle = useMemo(
-    () => [stylesheet.scrollToBottomContainer, { bottom: bottomOffset }],
-    [bottomOffset],
-  );
-  const visible = !isNearBottom || isTimelineDetached;
-  if (!visible && Platform.OS !== "android") return null;
-  const button = (
-    <Pressable
-      disabled={!visible}
-      style={[stylesheet.scrollToBottomButton, frostTarget && stylesheet.frostedButton]}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={t("agentStream.scrollToBottom")}
-      testID="scroll-to-bottom-button"
-    >
-      {frostTarget ? <FrostLayer target={frostTarget} surface="pill" /> : null}
-      <ThemedChevronDown size={24} uniProps={primaryColorMapping} />
-    </Pressable>
-  );
-  return (
-    <View style={containerStyle} dataSet={CHAT_COLUMN_RAIL_DATASET} pointerEvents="box-none">
-      <ScrollIndicator visible={visible}>{button}</ScrollIndicator>
-    </View>
-  );
 }
 
 function hasLeadingPartialTurnSummary(items: readonly StreamItem[]): boolean {
@@ -1374,45 +1336,10 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
       () => [...effectiveStreamItems, ...(effectiveStreamHead ?? [])],
       [effectiveStreamItems, effectiveStreamHead],
     );
-    // Include the chat backdrop so transparent gaps blur to the theme color, not black.
-    // Keep the floating button outside its own blur target.
-    const messageList = (
+    // Only the message list belongs inside the scroll button's blur target.
+    const renderMessageList = (input: StreamRenderInput) => (
       <ListFrostTarget target={scrollButtonTarget}>
-        {streamRenderStrategy.render({
-          readingRowReplacements: presentation.readingRowReplacements,
-          agentId,
-          segments: renderModel.segments,
-          historyRowRevision,
-          liveHeadRowRevision: expandedToolCallGroups,
-          boundary,
-          renderers,
-          listEmptyComponent,
-          pluginFooters,
-          viewportRef,
-          routeBottomAnchorRequest,
-          isAuthoritativeHistoryReady,
-          isInitialHistoryLoading,
-          revealInitialHistory,
-          suppressInitialHide,
-          onInitialHistoryVisibilityChange,
-          onNearBottomChange: nearBottom.set,
-          onReadingPositionChange: handleReadingPositionChange,
-          onNearHistoryStart: loadOlder,
-          isLoadingOlderHistory: isLoadingOlder,
-          hasOlderHistory: hasOlder,
-          isLocalHistoryReveal: hasLocalHistory,
-          canAutoLoadOlderHistory,
-          olderHistoryProgressKey: progressKey,
-          scrollEnabled: streamScrollEnabled,
-          listStyle: scrollButtonTarget ? stylesheet.container : stylesheet.list,
-          baseListContentContainerStyle: isMobile
-            ? stylesheet.listContentContainerCompact
-            : stylesheet.listContentContainerWide,
-          forwardListContentContainerStyle: stylesheet.forwardListContentContainer,
-          contentMaxWidth,
-          outlineInset,
-          bottomOverlayInset,
-        })}
+        {streamRenderStrategy.render(input)}
       </ListFrostTarget>
     );
     return (
@@ -1435,7 +1362,41 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
               <MessageOuterSpacingProvider disableOuterSpacing>
                 <ToolCallExpansionContext.Provider value={toolCallExpansion}>
                   <UserMessageExpansionContext.Provider value={userMessageExpansion}>
-                    {messageList}
+                    {renderMessageList({
+                      readingRowReplacements: presentation.readingRowReplacements,
+                      agentId,
+                      segments: renderModel.segments,
+                      historyRowRevision,
+                      liveHeadRowRevision: expandedToolCallGroups,
+                      boundary,
+                      renderers,
+                      listEmptyComponent,
+                      pluginFooters,
+                      viewportRef,
+                      routeBottomAnchorRequest,
+                      isAuthoritativeHistoryReady,
+                      isInitialHistoryLoading,
+                      revealInitialHistory,
+                      suppressInitialHide,
+                      onInitialHistoryVisibilityChange,
+                      onNearBottomChange: nearBottom.set,
+                      onReadingPositionChange: handleReadingPositionChange,
+                      onNearHistoryStart: loadOlder,
+                      isLoadingOlderHistory: isLoadingOlder,
+                      hasOlderHistory: hasOlder,
+                      isLocalHistoryReveal: hasLocalHistory,
+                      canAutoLoadOlderHistory,
+                      olderHistoryProgressKey: progressKey,
+                      scrollEnabled: streamScrollEnabled,
+                      listStyle: stylesheet.list,
+                      baseListContentContainerStyle: isMobile
+                        ? stylesheet.listContentContainerCompact
+                        : stylesheet.listContentContainerWide,
+                      forwardListContentContainerStyle: stylesheet.forwardListContentContainer,
+                      contentMaxWidth,
+                      outlineInset,
+                      bottomOverlayInset,
+                    })}
                   </UserMessageExpansionContext.Provider>
                 </ToolCallExpansionContext.Provider>
               </MessageOuterSpacingProvider>
@@ -1672,7 +1633,6 @@ function ToolCallSlot({
 }
 
 const ThemedLoadingSpinner = withUnistyles(LoadingSpinner);
-const ThemedChevronDown = withUnistyles(ChevronDown);
 const ThemedCheckIcon = withUnistyles(Check);
 const ThemedXIcon = withUnistyles(X);
 
@@ -2038,26 +1998,6 @@ const stylesheet = StyleSheet.create((theme) => ({
     color: theme.colors.foregroundMuted,
     fontSize: theme.fontSize.base,
     textAlign: "center",
-  },
-  scrollToBottomContainer: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    alignItems: "center",
-  },
-  frostedButton: {
-    backgroundColor: "transparent",
-    borderWidth: 1,
-    borderColor: theme.colors.borderFocus,
-  },
-  scrollToBottomButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: theme.colors.surface2,
-    alignItems: "center",
-    justifyContent: "center",
-    ...theme.shadow.sm,
   },
 }));
 

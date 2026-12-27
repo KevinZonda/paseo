@@ -13,14 +13,17 @@ import {
   useComposerFullscreen,
   type ComposerEditingSession,
 } from "@/composer/editing-session";
-import { ActionMotion, roundButtonContent } from "@/components/ui/control-motion";
+import {
+  useActionMotion,
+  roundButtonContent,
+  roundButtonPressed,
+} from "@/components/ui/control-motion";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { View, Platform, Text, useWindowDimensions, type LayoutChangeEvent } from "react-native";
 import {
   useState,
   useRef,
   useCallback,
-  useContext,
   useEffect,
   useLayoutEffect,
   useImperativeHandle,
@@ -91,7 +94,6 @@ import { supportsTouchHaptics } from "@/constants/touch-timing";
 import { useIsCompactFormFactor } from "@/constants/layout";
 import { useComposerKeyboardScope } from "@/composer/keyboard-scope";
 import { RenderProfile } from "@/utils/render-profiler";
-import { ComposerFrostTarget } from "@/components/ui/frost-context";
 import { ComposerInputPresentation } from "./presentation";
 import { resolveComposerInputMode, type ComposerInputMode } from "@/composer/input-mode";
 import { convertLinkedPasteToMarkdown } from "@/composer/pasted-text";
@@ -967,16 +969,15 @@ function resolvePrimaryActionSlotContent(
 }
 
 const PrimaryAction = memo(function PrimaryAction({
-  kind,
+  isSend,
   slotContent,
   ...sendButtonProps
 }: {
-  kind: PrimaryActionKind;
+  isSend: boolean;
   slotContent: React.ReactNode;
 } & React.ComponentProps<typeof SendButtonTooltip>) {
-  const action = kind === "send" ? <SendButtonTooltip {...sendButtonProps} /> : slotContent;
-  if (Platform.OS !== "android") return action;
-  return <ActionMotion action={kind}>{action}</ActionMotion>;
+  if (isSend) return <SendButtonTooltip {...sendButtonProps} />;
+  return slotContent;
 });
 interface ToggleRealtimeVoiceContext {
   voice:
@@ -2059,7 +2060,7 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
     const attachButtonStyle = useCallback(
       ({ hovered, pressed }: { hovered?: boolean; pressed?: boolean }) => [
         styles.attachButton,
-        Boolean(hovered || (pressed && Platform.OS !== "android")) && styles.iconButtonHovered,
+        Boolean(hovered || roundButtonPressed(pressed)) && styles.iconButtonHovered,
         (!isConnected || disabled) && styles.buttonDisabled,
       ],
       [isConnected, disabled],
@@ -2068,10 +2069,8 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
     const voiceButtonStyle = useCallback(
       ({ hovered, pressed }: { hovered?: boolean; pressed?: boolean }) => [
         styles.voiceButton,
-        Boolean(hovered || (pressed && Platform.OS !== "android")) &&
-          !isDictating &&
-          styles.iconButtonHovered,
-        Platform.OS !== "android" && Boolean(pressed) && isDictating && styles.discPressed,
+        Boolean(hovered || roundButtonPressed(pressed)) && !isDictating && styles.iconButtonHovered,
+        roundButtonPressed(pressed) && isDictating && styles.discPressed,
         !isDictationStartEnabled && styles.buttonDisabled,
       ],
       [isDictating, isDictationStartEnabled],
@@ -2082,7 +2081,6 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
     }, [handleStopRealtimeVoice]);
 
     const showFocusBorder = isInputFocused && !readOnly && !disabled;
-    const frostTarget = useContext(ComposerFrostTarget);
     const inputWrapperCombinedStyle = useMemo(
       () => [
         styles.inputWrapper,
@@ -2090,13 +2088,11 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
         readOnly && styles.inputWrapperReadOnly,
         showFocusBorder && styles.inputWrapperFocused,
         inputWrapperStyle,
-        frostTarget && styles.frosted,
         hasEmptyResult && { display: "none" as const },
         { opacity: surfacePresentation.input.opacity },
       ],
       [
         inputWrapperStyle,
-        frostTarget,
         isCompact,
         isFullscreen,
         readOnly,
@@ -2163,15 +2159,16 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
       [isDictating, isRealtimeVoiceForCurrentAgent, voice?.isMuted, toolbarGlyph, discGlyphSize],
     );
 
+    const isSendPrimaryAction = presentedActionKind === "send";
     const primaryActionSlotContent = resolvePrimaryActionSlotContent(
       presentedActionKind,
       activeActionContent,
       voiceModeContent,
     );
-    const sendButton = useMemo(
+    const actionButton = useMemo(
       () => (
         <PrimaryAction
-          kind={presentedActionKind}
+          isSend={isSendPrimaryAction}
           slotContent={primaryActionSlotContent}
           shouldShow
           canPressLoadingButton={canPressLoadingButton}
@@ -2192,7 +2189,7 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
         />
       ),
       [
-        presentedActionKind,
+        isSendPrimaryAction,
         primaryActionSlotContent,
         canPressLoadingButton,
         onSubmitLoadingPress,
@@ -2211,6 +2208,7 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
         sendTooltipLabel,
       ],
     );
+    const sendButton = useActionMotion(presentedActionKind, actionButton);
     const textSurface = useMemo(
       () => (
         <RenderProfile id="ComposerTextSurface">
@@ -2453,7 +2451,6 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
           textInputRef={textInputRef}
         />
         <ComposerInputPresentation
-          frostTarget={frostTarget}
           fullscreen={isFullscreen}
           controlSizing={controlSizing}
           surface={textSurface}
@@ -2488,7 +2485,6 @@ const styles = StyleSheet.create((theme: Theme) => ({
     flex: 1,
     position: "relative",
   },
-  frosted: { backgroundColor: "transparent" },
   inputWrapper: {
     ...(Platform.OS === "ios" ? { overflow: "hidden" as const } : {}),
     flexShrink: 1,

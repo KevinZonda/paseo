@@ -3,6 +3,8 @@ import { createRoot } from "react-dom/client";
 import { it, expect, vi } from "vitest";
 import { page } from "vitest/browser";
 import { CoreRegistriesProvider } from "@/core-actions/testing";
+import Settings from "lucide-react-native/icons/settings";
+import { CompactNavigation } from "./compact-navigation";
 import { CompactSettingsTitle } from "./compact";
 import { SettingsCard, SettingsRow, SettingsSection, SettingsSelect } from "./index";
 
@@ -41,6 +43,42 @@ it("aligns compact section headings and rows without repeating the page title", 
   expect(box("hinted").height).toBeGreaterThanOrEqual(72);
   const heading = container.querySelector('[data-testid="more"]')!.firstElementChild!;
   expect(heading.getBoundingClientRect().left - box("version").left).toBe(16);
+});
+
+it("keeps new host sections reachable and groups only the available compact settings", ({
+  onTestFinished,
+}) => {
+  const container = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(container);
+  onTestFinished(() => {
+    act(() => root.unmount());
+    container.remove();
+  });
+  const onSelect = vi.fn();
+  const items = ["providers", "projects", "usage", "future-section"].map((id) => ({
+    id,
+    labelKey: "settings.sections.general",
+    icon: Settings,
+  }));
+  act(() =>
+    root.render(
+      <CompactSettingsTitle.Provider value="Settings">
+        <CompactNavigation host items={items} selected="usage" onSelect={onSelect} />
+      </CompactSettingsTitle.Provider>,
+    ),
+  );
+  const buttons = Array.from(
+    container.querySelectorAll<HTMLElement>('[data-testid^="settings-host-section-"]'),
+  );
+  expect(buttons.map((row) => row.dataset.testid)).toEqual([
+    "settings-host-section-providers",
+    "settings-host-section-usage",
+    "settings-host-section-projects",
+    "settings-host-section-future-section",
+  ]);
+  expect(container.childElementCount).toBe(3);
+  act(() => buttons[3]!.click());
+  expect(onSelect).toHaveBeenCalledExactlyOnceWith("future-section");
 });
 
 function canClick(element: Element): boolean {

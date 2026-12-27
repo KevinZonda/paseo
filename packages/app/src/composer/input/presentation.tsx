@@ -1,10 +1,10 @@
-import { useCallback, useMemo, type ReactNode, type Ref } from "react";
+import { useCallback, useContext, useMemo, type ReactNode, type Ref } from "react";
 import { View, type ViewProps } from "react-native";
 import Maximize2 from "lucide-react-native/icons/maximize-2";
 import Minimize2 from "lucide-react-native/icons/minimize-2";
 import { useTranslation } from "react-i18next";
 import { FrostLayer } from "@/components/ui/frost";
-import type { FrostTargetRef } from "@/components/ui/frost-context";
+import { ComposerFrostTarget } from "@/components/ui/frost-context";
 import { Button } from "@/components/ui/button";
 import { ComposerFullscreenBody, ComposerFullscreenFooter } from "@/composer/dock";
 import { useComposerKeyboardScope } from "@/composer/keyboard-scope";
@@ -38,7 +38,6 @@ export function ComposerInputPresentation({
   send,
   error,
   onExit,
-  frostTarget,
   inputWrapperRef,
   inputWrapperStyle,
   inputPointerEvents,
@@ -56,7 +55,6 @@ export function ComposerInputPresentation({
   error: ReactNode;
   onExit: () => void;
   inputWrapperRef: Ref<View>;
-  frostTarget: FrostTargetRef | null;
   inputWrapperStyle: ViewProps["style"];
   inputPointerEvents: ViewProps["pointerEvents"];
   attachmentSlot: ReactNode;
@@ -65,6 +63,11 @@ export function ComposerInputPresentation({
   overlay: ReactNode;
 }) {
   const { t } = useTranslation();
+  const frostTarget = useContext(ComposerFrostTarget);
+  const inlineStyle = useMemo(
+    () => (frostTarget ? [inputWrapperStyle, styles.frosted] : inputWrapperStyle),
+    [frostTarget, inputWrapperStyle],
+  );
   // A retained tab keeps its fullscreen editor mounted while hidden; the global exit
   // action (Escape, hardware back) belongs only to the pane the user is in.
   const { isActiveComposer } = useComposerKeyboardScope();
@@ -112,7 +115,7 @@ export function ComposerInputPresentation({
           ref={inputWrapperRef}
           // Keeps the editor's native parent across the toggle; see message-input-root.
           collapsable={false}
-          style={fullscreen ? styles.fullscreenInputWrapper : inputWrapperStyle}
+          style={fullscreen ? styles.fullscreenInputWrapper : inlineStyle}
           pointerEvents={inputPointerEvents}
         >
           {frostTarget && !fullscreen ? (
@@ -152,6 +155,7 @@ export function ComposerInputPresentation({
 }
 
 const styles = StyleSheet.create((theme) => ({
+  frosted: { backgroundColor: "transparent" },
   inline: { flexShrink: 1, position: "relative" },
   inlineTextSurface: { flexShrink: 1, position: "relative" },
   iconButton: {
